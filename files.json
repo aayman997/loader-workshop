@@ -1,12 +1,12 @@
 {
- "version": "36cbc0dcf4b8",
+ "version": "f09e25325be4",
  "files": {
-  "assets/index-BKvHUlld.js": "dc666b1350b4de2866010fb36e0b17a0b116f9ef26b704bd3a855a42bc2efc42",
   "assets/index-DxdkjLB9.css": "f71e3ae932346382eeaf5b1924ec884ff2242f916e70dfea6155c85f98f2b8e6",
+  "assets/index-jP0dEWap.js": "9df58b5f96779cd54f3a74d698ae1f0e0a402250f13adbc10d871e80c77a60b7",
   "icon-180.png": "07a7021f5b0c78a07cf5052de62a0e4f845f71086d644f802a4dddc166734342",
   "icon-192.png": "ce92062f7efb0e7d539d49cc41a4d931defe2dd805fd328f16ab03df8773b11f",
   "icon-512.png": "f52e3389d8c1be558bec14ff25ddbdc56af6cf056beaeec3d7ac136ff5517f25",
-  "index.html": "0ee9672d85ff0c890a25f9e2e2c970872d3c178a2bede5cae774fd3c36756792",
+  "index.html": "5d648995b421613aee58c55029c9e1fb58de802393c59ed97b73d5764e1ecc54",
   "manifest.webmanifest": "4209f2036b9ea1f480e8c72abf6b5de0b33a29feb25dffd30f7d408d8b9ceb64",
   "offline.js": "0f286d77e2a55abfd885687dfb744ce3e16dee2d77215f33ef3fbd0099eee3cd",
   "vendor/GLTFLoader.js": "5c15967ba830918a9caea6338712c994c354bccd4edc4569bde411c3ec06a3e6",

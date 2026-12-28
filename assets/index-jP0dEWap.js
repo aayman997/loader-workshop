@@ -36,7 +36,7 @@
 var PHONE = window.PHONE ?? (navigator.maxTouchPoints > 0 && (!matchMedia("(hover:hover) and (pointer:fine)").matches || Math.min(screen.width, screen.height) <= 600));
 var OFF = 1;
 var TURN = Math.PI / 6;
-var FLAT = Math.PI / 12;
+var FLAT$1 = Math.PI / 12;
 var FULL = Math.PI * 2 - .001;
 /** The angle one straight piece may cover on a curve of this radius. */
 var angle = (r) => Math.min(TURN, 2 * Math.acos(1 - OFF / Math.max(r, OFF)));
@@ -71,13 +71,13 @@ function thin(points) {
 		const a = at(i + n - 1), c = at(i + 1);
 		return Math.abs(Math.atan2((b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x), (b.x - a.x) * (c.x - b.x) + (b.y - a.y) * (c.y - b.y)));
 	});
-	const half = (i) => turn[i % n] > FLAT ? 0 : turn[i % n] / 2, first = Math.max(0, turn.findIndex((t) => t > FLAT)), out = [];
+	const half = (i) => turn[i % n] > FLAT$1 ? 0 : turn[i % n] / 2, first = Math.max(0, turn.findIndex((t) => t > FLAT$1)), out = [];
 	for (let i = first; i < first + n;) {
 		out.push(at(i));
 		let j = i + 1, sum = 0;
 		for (; j < first + n; j++) {
 			sum += turn[j % n];
-			if (sum + half(i) + half(j + 1) > FLAT + 1e-6) break;
+			if (sum + half(i) + half(j + 1) > FLAT$1 + 1e-6) break;
 			const a = at(i), b = at(j + 1), dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy) || 1;
 			let far = 0;
 			for (let k = i + 1; k <= j; k++) far = Math.max(far, Math.abs((at(k).x - a.x) * dy - (at(k).y - a.y) * dx) / l);
@@ -220,7 +220,7 @@ var shared = LOOK && {
 	lookMin: { value: new THREE.Vector3(1e6, 0, 0) },
 	lookSize: { value: new THREE.Vector3(1, 1, 1) }
 };
-var given = Symbol("shader"), FLOOR = -1;
+var given = Symbol("shader"), FLOOR$1 = -1;
 /** A material's own shader change, if it has one. */
 var ownShader = (m) => LOOK ? m[given] : Object.prototype.hasOwnProperty.call(m, "onBeforeCompile");
 /** Makes everything under root look used: 1 for a machine that works in dirt, 0 for clean. Pictures, glass and special surfaces stay as they are. */
@@ -234,7 +234,7 @@ var machineYellow = (hex) => LOOK ? Math.round((hex >> 16) * .955) << 16 | Math.
 /** Marks a floor: sealed concrete that shines where nobody walks. */
 function isFloor(mesh) {
 	if (LOOK) {
-		mesh.material.userData.wear = FLOOR;
+		mesh.material.userData.wear = FLOOR$1;
 		mesh.material.envMapIntensity *= .88;
 	}
 	return mesh;
@@ -549,7 +549,7 @@ function part(id, n, en, pn, pg, f, parent) {
 	PARTS.push(o);
 	return o;
 }
-var V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+var V$2 = (x, y, z = 0) => new THREE.Vector3(x, y, z);
 var loader = new THREE.Group();
 scene.add(loader);
 var rear = new THREE.Group(), front = new THREE.Group();
@@ -1185,7 +1185,7 @@ var PINS = {};
 		add(h, new THREE.BoxGeometry(r * .9, r * 2.9, 16), DRK, 0, r * .55, len / 2 + 46);
 		cz(h, 0, r * 1.6, len / 2 + 62, r * .28, 20, STL, 6);
 		cz(h, 0, 0, len / 2 + 52, 11, 26, brs, 8);
-		o.ax = axis === "y" ? V(0, len + 90, 0) : V(0, 0, s * (len + 90));
+		o.ax = axis === "y" ? V$2(0, len + 90, 0) : V$2(0, 0, s * (len + 90));
 		PINS[id] = {
 			L: letter,
 			sup: d[3]
@@ -1265,7 +1265,7 @@ function pose() {
 	tiltC.set(T0, s.g, 0);
 	front.updateMatrixWorld(true);
 	steerC.forEach((c, i) => {
-		const z = i ? 620 : -620, a = V(-950, 1180, i ? 640 : -640), d = V(330, 1180, z).applyMatrix4(front.matrixWorld).clone().sub(a), L = d.length();
+		const z = i ? 620 : -620, a = V$2(-950, 1180, i ? 640 : -640), d = V$2(330, 1180, z).applyMatrix4(front.matrixWorld).clone().sub(a), L = d.length();
 		c.g.position.copy(a);
 		c.g.rotation.set(0, Math.atan2(-d.z, d.x), 0);
 		c.g.children[1].position.x = L;
@@ -1275,7 +1275,7 @@ var set_cur = (v) => cur = v;
 // src/machines/966h/fittings.js
 var PERF = M(9073158, .5, .7), RUB$1 = M(1908256, .05, .9), RED$1 = M(0xc62a20, .3, .45), BAR = M(2369066, .55, .4);
 var tube = (g, pts, r, mat = BAR) => {
-	const v = pts.map((p) => V(p[0], p[1], p[2])), c = new THREE.CurvePath();
+	const v = pts.map((p) => V$2(p[0], p[1], p[2])), c = new THREE.CurvePath();
 	let prev = v[0];
 	for (let i = 1; i < v.length; i++) if (i < v.length - 1) {
 		const R = Math.min(80, v[i].distanceTo(v[i - 1]) / 2, v[i].distanceTo(v[i + 1]) / 2), a = v[i].clone().add(v[i - 1].clone().sub(v[i]).setLength(R)), b = v[i].clone().add(v[i + 1].clone().sub(v[i]).setLength(R));
@@ -11813,9 +11813,9 @@ var DT = (function(host, frame, frontG) {
 		s * W(CY(py))
 	];
 	const beam = (g, a, b, t, mat = BLK, t2 = t) => {
-		const A = V(...a), B = V(...b), d = B.clone().sub(A), L = d.length();
+		const A = V$2(...a), B = V$2(...b), d = B.clone().sub(A), L = d.length();
 		const m = add(g, new THREE.BoxGeometry(L + t * .6, t, t2), mat, (A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2);
-		m.quaternion.setFromUnitVectors(V(1, 0, 0), d.normalize());
+		m.quaternion.setFromUnitVectors(V$2(1, 0, 0), d.normalize());
 		return m;
 	};
 	const GL = new THREE.MeshStandardMaterial({
@@ -12133,7 +12133,7 @@ var DT = (function(host, frame, frontG) {
 	}
 	{
 		const o = part("wip", "مساحات الزجاج", "WIPER GP-WINDOW", "257-2016", "591–593", "مساحات كهربا للزجاج الأمامي والخلفي مع رشاش مية.", rear);
-		const by = CY(845), ty = CY(468), n = V(CX(762) - CX(690), by - ty, 0).normalize(), piv = new THREE.Group();
+		const by = CY(845), ty = CY(468), n = V$2(CX(762) - CX(690), by - ty, 0).normalize(), piv = new THREE.Group();
 		piv.position.set(CX(762) + 30, by + 60, 0);
 		o.g.add(piv);
 		piv.rotation.z = Math.atan2(-n.y, -n.x) - E / 2;
@@ -12183,8 +12183,8 @@ var DT = (function(host, frame, frontG) {
 			0
 		], 45, STL);
 		const r = add(o.g, new THREE.TorusGeometry(230, 26, 12, 40), BLK, -648, 2660, 0);
-		const ax = V(-.32, .95, 0).normalize();
-		r.quaternion.setFromUnitVectors(V(0, 0, 1), ax);
+		const ax = V$2(-.32, .95, 0).normalize();
+		r.quaternion.setFromUnitVectors(V$2(0, 0, 1), ax);
 		for (const a of [
 			90,
 			210,
@@ -14682,11 +14682,177 @@ P.lock.f += " دوس «ركّب ذراع القفل» علشان يعبر الم
 pose();
 scene.updateMatrixWorld(true);
 var IDS = PARTS.map((q) => q.id);
+// src/core/pace.js
+var CARRY = {
+	side: 1e3,
+	up: 600
+}, EMPTY = {
+	side: 1600,
+	up: 1200
+};
+var PACED = !window.OLD_PACE;
+/** Seconds from a to b at the highest speed. */
+var need = (a, b, loaded) => {
+	const most = loaded ? CARRY : EMPTY;
+	return Math.max(Math.hypot(b.x - a.x, b.z - a.z) / most.side, Math.abs(b.y - a.y) / most.up);
+};
+var ease = (k) => k * k * (3 - 2 * k);
+/** Time for one straight move that starts and stops softly (its middle is 1.5 times as fast as its average). At least dur. */
+var legTime = (a, b, dur, loaded) => PACED ? Math.max(dur, 1.5 * need(a, b, loaded)) : dur;
+/**
+* Time for a movement along any path. at(k) puts everything in place for progress k from 0 to 1 and returns where the load is.
+* loaded(k): whether the crane carries it then. Returns dur, and k(t): how far along it is after t seconds. At least dur.
+*/
+function plan(at, dur, loaded = () => true) {
+	if (!PACED) return {
+		dur,
+		k: (t) => Math.max(0, Math.min(1, t / dur))
+	};
+	const N = 80, times = [0];
+	let p = null;
+	for (let i = 0; i <= N; i++) {
+		const { x, y, z } = at(i / N), q = {
+			x,
+			y,
+			z
+		};
+		if (p) times.push(times[i - 1] + Math.max(dur / N, need(p, q, loaded((i - .5) / N))));
+		p = q;
+	}
+	return {
+		dur: times[N],
+		k(t) {
+			if (t <= 0) return 0;
+			if (t >= times[N]) return 1;
+			let i = 1;
+			while (times[i] < t) i++;
+			return (i - 1 + (t - times[i - 1]) / (times[i] - times[i - 1])) / N;
+		}
+	};
+}
+/** The empty hook's way from its parking place to the load: along the beam first, then down. */
+function trip(park, load) {
+	const over = {
+		x: load.x,
+		y: park.y,
+		z: load.z
+	}, a = legTime(park, over, 0, false), b = legTime(over, load, 0, false), v = new THREE.Vector3();
+	return {
+		dur: a + b,
+		at: (t) => t < a ? v.lerpVectors(park, over, ease(Math.max(0, t) / a)) : b ? v.lerpVectors(over, load, ease(Math.min(1, (t - a) / b))) : v.copy(load)
+	};
+}
+/**
+* One lift at a training stand: the hook comes, the part goes its way, the hook goes back.
+* stand: { hook, hookAt, park }. run(k) puts the part in place, load() tells where it is. step(t) returns true when all is done.
+*/
+var StandLift = class {
+	constructor(stand, run, load, dur) {
+		let first = null, last = null;
+		const at = (k) => {
+			run(k);
+			if (k > 0 && k < 1) {
+				last = stand.hook.position.clone();
+				first = first || last;
+			}
+			return load();
+		};
+		this.way = plan(at, dur);
+		run(0);
+		this.run = run;
+		this.stand = stand;
+		if (PACED) {
+			this.come = trip(stand.park, first);
+			this.go = trip(stand.park, last);
+		} else this.come = this.go = { dur: 0 };
+	}
+	step(t) {
+		const { way, come, go, stand, run } = this;
+		if (t < come.dur) {
+			run(0);
+			stand.hookAt(come.at(t));
+			return false;
+		}
+		t -= come.dur;
+		if (t < way.dur) {
+			run(way.k(t));
+			return false;
+		}
+		t -= way.dur;
+		run(1);
+		if (t < go.dur) {
+			stand.hookAt(go.at(go.dur - t));
+			return false;
+		}
+		return true;
+	}
+};
+/**
+* Where the technician of a training stand walks during a lift: beside the stand while the part goes up, then along with it to the
+* table, always a metre to the right of it and never under it: walking behind it, the technician goes no faster than the load. who: the technician. p: the part. fwd: off or back on. from, to: the part of the way
+* that goes sideways. wide, deep: how far to the right of the stand and in front of it is free.
+*/
+function walkWith(who, S, p, fwd, from, to, wide, deep) {
+	const k = S.hand ? .5 : S.state()[1], table = fwd ? k > from : k >= to, off = Math.max(p.s.x, p.s.z) / 2 + 1e3;
+	if (S.hand) {
+		S.hand.who = Object.keys(window.techs).find((q) => window.techs[q] === who);
+		return {
+			at: [Math.round(Math.max(p.slot.x + off, S.X + wide) + S.hand.back), S.front - S.side * 420],
+			face: () => p.cur,
+			anim: "idle"
+		};
+	}
+	const at = table ? [Math.round(p.slot.x + off), S.front - S.side * 420] : [S.X + wide, S.cz + S.side * deep], room = who.pos[0] - p.cur.x - off + 1e3;
+	return {
+		at,
+		face: () => p.cur,
+		anim: "idle",
+		pace: k > 0 && k < 1 && at[0] < who.pos[0] ? Math.max(0, Math.min(1.15, (room - 350) / 450)) : 1.15
+	};
+}
+/** A technician's job that lasts as long as its lift takes. run and at as for plan(). The time is worked out when it starts. */
+function liftJob(job, dur, run, at, loaded) {
+	if (!PACED) return {
+		...job,
+		dur,
+		tick: run
+	};
+	let way = null;
+	const get = () => way || (way = plan((k) => {
+		run(k);
+		return at();
+	}, dur, loaded));
+	return Object.defineProperty({
+		...job,
+		tick: (k) => run(k <= 0 || k >= 1 ? k : get().k(k * get().dur))
+	}, "dur", {
+		get: () => get().dur,
+		enumerable: true
+	});
+}
+var offers = /* @__PURE__ */ new Map();
+var button = null;
+function offerSkip(who, finish) {
+	if (!PACED || !finish && !offers.has(who)) return;
+	if (finish) offers.set(who, finish);
+	else offers.delete(who);
+	if (!button) {
+		const css = document.createElement("style");
+		css.textContent = "#skipLift{position:absolute;left:50%;transform:translateX(-50%);top:54px;z-index:6;font:700 15px system-ui,Tahoma,sans-serif;background:#1e8e4a;color:#fff;border:2px solid #fff;border-radius:22px;padding:10px 18px;min-height:44px;cursor:pointer;white-space:nowrap}#skipLift[hidden]{display:none}";
+		document.head.appendChild(css);
+		button = document.createElement("button");
+		button.id = "skipLift";
+		button.textContent = "⏩ خلّص الحركة على طول";
+		button.onclick = () => [...offers.values()].forEach((f) => f());
+		$("#view").appendChild(button);
+	}
+	button.hidden = !offers.size;
+}
 // src/bays/loader/state.js
-var HOME = {};
+var HOME$1 = {};
 PARTS.forEach((q) => {
 	const b = new THREE.Box3().setFromObject(q.g);
-	HOME[q.id] = {
+	HOME$1[q.id] = {
 		b,
 		c: b.getCenter(new THREE.Vector3()),
 		s: b.getSize(new THREE.Vector3()),
@@ -14699,9 +14865,9 @@ IDS.forEach((i) => st[i] = {
 	out: false,
 	spot: null
 });
-var used = [];
+var used$1 = [];
 function findSpot(id) {
-	const h = HOME[id];
+	const h = HOME$1[id];
 	let best = null, bs = 1e18;
 	for (const [mn, pad, step] of [
 		[
@@ -14827,7 +14993,7 @@ function findSpot(id) {
 				z,
 				z + d
 			];
-			if (used.every((u) => r[1] <= u[0] || r[0] >= u[1] || r[3] <= u[2] || r[2] >= u[3])) {
+			if (used$1.every((u) => r[1] <= u[0] || r[0] >= u[1] || r[3] <= u[2] || r[2] >= u[3])) {
 				bs = sc;
 				best = {
 					r,
@@ -14837,7 +15003,7 @@ function findSpot(id) {
 			}
 		}
 		if (best) {
-			used.push(best.r);
+			used$1.push(best.r);
 			return best;
 		}
 	}
@@ -14853,7 +15019,7 @@ function setOff(id, v) {
 	g.parent.getWorldQuaternion(q);
 	const u = v.clone();
 	if (id === "edge" && st.bucket) u.sub(st.bucket.off);
-	g.position.copy(HOME[id].p).add(u.applyQuaternion(q.invert()));
+	g.position.copy(HOME$1[id].p).add(u.applyQuaternion(q.invert()));
 	st[id].off.copy(v);
 	if (id === "bucket" && P.edge) {
 		if (st.edge.out) setOff("edge", st.edge.off.clone());
@@ -14862,9 +15028,23 @@ function setOff(id, v) {
 }
 var jobs = [];
 var job = null, jt = 0;
+var hand = null, taken = null;
 var HOMEPOS = PARK.clone();
 function carryPart(id, fromOff, toOff, done, H, more) {
-	H = H || HOME[id];
+	H = H || HOME$1[id];
+	if (hand) {
+		const f = hand;
+		hand = null;
+		return f({
+			id,
+			more: more || [],
+			c: H.c,
+			s: H.s,
+			from: fromOff.clone(),
+			to: toOff.clone(),
+			done
+		});
+	}
 	const top = (v) => new THREE.Vector3(H.c.x + v.x, H.b.max.y + v.y + 420, H.c.z + v.z);
 	const small = Math.max(H.s.x, H.s.y, H.s.z) < 700, lift = Math.min(5200 - H.b.max.y - 420, Math.max(3600 - H.b.min.y, 900));
 	const ax = P[id].ax, a1 = ax && fromOff.lengthSq() < 1 ? fromOff.clone().add(ax) : fromOff, b1 = ax && toOff.lengthSq() < 1 ? toOff.clone().add(ax) : toOff;
@@ -14875,10 +15055,15 @@ function carryPart(id, fromOff, toOff, done, H, more) {
 	const carry = {
 		id,
 		more,
+		c: H.c,
+		s: H.s,
+		from: fromOff.clone(),
+		to: toOff.clone(),
 		w: Math.max(120, Math.min(H.s.x * .36, 1300)),
 		dy: 420 + Math.min(H.s.y * .25, 200)
 	};
 	const seg = (a, b, d) => jobs.push({
+		lift: 1,
 		to: top(b),
 		dur: d,
 		carry,
@@ -14901,6 +15086,7 @@ function carryPart(id, fromOff, toOff, done, H, more) {
 			toOff
 		];
 		for (let i = 0; i < 3; i++) jobs.push({
+			lift: 1,
 			to: crane.pos.clone(),
 			dur: .8,
 			carry,
@@ -14908,6 +15094,7 @@ function carryPart(id, fromOff, toOff, done, H, more) {
 			b: away[i + 1]
 		});
 		jobs.push({
+			lift: 1,
 			to: HOMEPOS,
 			dur: .1,
 			carry: null,
@@ -14916,6 +15103,7 @@ function carryPart(id, fromOff, toOff, done, H, more) {
 		return;
 	}
 	jobs.push({
+		lift: 1,
 		to: top(fromOff),
 		dur: small ? .5 : 1,
 		carry: null
@@ -14926,19 +15114,26 @@ function carryPart(id, fromOff, toOff, done, H, more) {
 	seg(over, b1, small ? .5 : 1.1);
 	if (b1 !== toOff) seg(b1, toOff, 1.1);
 	jobs.push({
+		lift: 1,
 		to: HOMEPOS,
 		dur: .7,
 		carry: null,
 		end: done
 	});
 }
-function stepCrane(dt) {
+function finishLift() {
+	for (let n = 0; n < 9e3 && (job || jobs.length); n++) stepLift(1e6);
+	offerSkip("loader", null);
+}
+function stepLift(dt) {
 	if (!st.e_valv.out && P.e_valv.g.parent === P.e_head.g) st.e_valv.off.copy(st.e_head.off);
 	if (!job && jobs.length) {
 		job = jobs.shift();
 		jt = 0;
 		job.from = crane.pos.clone();
+		if (job.lift) job.dur = Math.max(legTime(job.from, job.to, job.dur, !!job.carry), job.a ? legTime(job.a, job.b, 0, true) : 0);
 	}
+	offerSkip("loader", job && job.lift && loader.parent ? finishLift : null);
 	if (!job) return;
 	jt = Math.min(1, jt + dt / job.dur);
 	const k = jt * jt * (3 - 2 * jt);
@@ -14954,15 +15149,19 @@ function stepCrane(dt) {
 		job = null;
 		crane.load = null;
 		if (e) e();
+		if (!job && !jobs.length) offerSkip("loader", null);
 	}
 }
-var busy = () => job || jobs.length || LB.busy;
+var stepCrane = stepLift;
+var busy = () => job || jobs.length || taken || LB.busy;
 var HOODU = [
 	"top",
 	"pR",
 	"pL"
 ];
 var set_stepCrane = (v) => stepCrane = v;
+var set_hand = (v) => hand = v;
+var set_taken = (v) => taken = v;
 Object.assign(late, { st });
 // src/bays/loader/ui.js
 var sel = null, view_mode = "shop", msg = "", quiz = false, errors = 0, section = false;
@@ -14974,7 +15173,7 @@ var blocking = (id) => {
 };
 function unitBox(u) {
 	const b = new THREE.Box3();
-	u.forEach((i) => b.union(HOME[i].b));
+	u.forEach((i) => b.union(HOME$1[i].b));
 	return {
 		b,
 		c: b.getCenter(new THREE.Vector3()),
@@ -15002,7 +15201,7 @@ function removeHood(then) {
 		if (OPEN[i] && i !== "top") OPEN[i](0);
 	});
 	const H = unitBox(u);
-	HOME.hoodU = H;
+	HOME$1.hoodU = H;
 	const sp = findSpot("hoodU"), to = new THREE.Vector3(sp.x - H.c.x, -H.b.min.y, sp.z - H.c.z);
 	u.forEach((i) => {
 		st[i].spot = sp;
@@ -15040,7 +15239,7 @@ function removePart(id, then) {
 		C11.engine.attach(P.e_valv.g);
 		st[id].off.copy(st.e_head.off);
 	}
-	const sp = findSpot(id), H = HOME[id], to = new THREE.Vector3(sp.x - H.c.x, -H.b.min.y, sp.z - H.c.z);
+	const sp = findSpot(id), H = HOME$1[id], to = new THREE.Vector3(sp.x - H.c.x, -H.b.min.y, sp.z - H.c.z);
 	st[id].spot = sp;
 	st[id].out = true;
 	msg = "";
@@ -15070,9 +15269,9 @@ function toBench() {
 	msg = "";
 	if (st.lift.out) {
 		const sp = st.lift.spot;
-		if (sp && sp.r) used.splice(used.indexOf(sp.r), 1);
+		if (sp && sp.r) used$1.splice(used$1.indexOf(sp.r), 1);
 	}
-	const H = HOME.lift, to = new THREE.Vector3(BENCH.x + 300 - H.c.x, BENCH.y + 60 - H.b.min.y, BENCH.z - H.c.z);
+	const H = HOME$1.lift, to = new THREE.Vector3(BENCH.x + 300 - H.c.x, BENCH.y + 60 - H.b.min.y, BENCH.z - H.c.z);
 	st.lift.out = true;
 	st.lift.spot = null;
 	camTo(1200, 1800, -2500, 15e3, .12, .55);
@@ -15156,6 +15355,7 @@ function card(id) {
 		b += btn("open", id === "lock" ? o ? "رجّع ذراع القفل للتخزين" : "ركّب ذراع القفل" : id === "top" ? o ? "اقفل الكبوت" : "افتح الكبوت" : id === "bcov" || id === "hcap" || id === "fcap" ? o ? "اقفل الغطاء" : "افتح الغطاء" : o ? "اقفل" : "افتح", "go");
 	}
 	if (!FIXED[id]) b += st[id].out ? btn("back", "رجّعه مكانه", "go") : btn("out", "فكه من المعدة", "go");
+	if (late.canLift && late.canLift(id)) b += btn("hand", st[id].out ? "رجّعه إنت بالونش" : "فكه إنت بالونش", "go");
 	if (id === "lift") b += btn("bench", "انقله للمنجلة وفك أجزاءه", "go");
 	if (id === "tilt" || id === "steer") {
 		const u = LABS[id];
@@ -15324,6 +15524,7 @@ function ui() {
 		},
 		out: () => removePart(sel),
 		back: () => refit(sel),
+		hand: () => late.handLift(sel),
 		bench: toBench,
 		zoom: () => focus(sel),
 		close: () => {
@@ -15376,7 +15577,7 @@ function allBack() {
 function refit2(id, then) {
 	const u = st[id].unit;
 	const sp = st[id].spot;
-	if (sp && sp.r && used.includes(sp.r)) used.splice(used.indexOf(sp.r), 1);
+	if (sp && sp.r && used$1.includes(sp.r)) used$1.splice(used$1.indexOf(sp.r), 1);
 	if (u) {
 		const H = unitBox(u), from = st[u[0]].off.clone();
 		u.forEach((i) => {
@@ -15442,7 +15643,7 @@ function resize() {
 	cam.updateProjectionMatrix();
 }
 var ptr = /* @__PURE__ */ new Map();
-var moved$1 = 0, pd = 0, pm = null, lastTap = {
+var moved = 0, pd = 0, pm = null, lastTap = {
 	t: 0,
 	id: null
 };
@@ -15450,7 +15651,7 @@ var cv = $("#c");
 cv.onpointerdown = (e) => {
 	cv.setPointerCapture(e.pointerId);
 	ptr.set(e.pointerId, [e.clientX, e.clientY]);
-	if (ptr.size === 1) moved$1 = 0;
+	if (ptr.size === 1) moved = 0;
 	pd = 0;
 	pm = null;
 	goal.th = goal.ph = null;
@@ -15458,12 +15659,12 @@ cv.onpointerdown = (e) => {
 cv.onpointermove = (e) => {
 	const p = ptr.get(e.pointerId);
 	if (!p) {
-		if (e.pointerType === "mouse") hover(e);
+		if (e.pointerType === "mouse" && !late.craneTap) hover(e);
 		return;
 	}
 	const dx = e.clientX - p[0], dy = e.clientY - p[1];
 	ptr.set(e.pointerId, [e.clientX, e.clientY]);
-	moved$1 += Math.abs(dx) + Math.abs(dy);
+	moved += Math.abs(dx) + Math.abs(dy);
 	if (ptr.size === 1) {
 		view.th -= dx * .007;
 		view.ph = Math.max(.02, Math.min(1.5, view.ph + dy * .006));
@@ -15481,7 +15682,7 @@ cv.onpointermove = (e) => {
 	}
 };
 cv.onpointerup = cv.onpointercancel = (e) => {
-	if (ptr.size === 1 && moved$1 < 9 && e.type === "pointerup") tap(e);
+	if (ptr.size === 1 && moved < 9 && e.type === "pointerup") (late.craneTap || tap)(e);
 	ptr.delete(e.pointerId);
 	pd = 0;
 	pm = null;
@@ -15491,6 +15692,7 @@ cv.onwheel = (e) => {
 	goal.d = Math.max(700, Math.min(14e4, goal.d * Math.exp(e.deltaY * .0012)));
 };
 var ray$1 = new THREE.Raycaster();
+ray$1.layers.enable(1);
 function hit(e) {
 	if (!loader.parent) return null;
 	const r = cv.getBoundingClientRect();
@@ -15525,7 +15727,7 @@ function label(pt) {
 		tagAt = null;
 		return;
 	}
-	tagAt = pt || HOME[sel].c.clone().add(st[sel].off);
+	tagAt = pt || HOME$1[sel].c.clone().add(st[sel].off);
 	tag$1.textContent = P[sel].n;
 	tag$1.style.display = "block";
 }
@@ -15820,7 +16022,7 @@ var slots = /* @__PURE__ */ new Int32Array(65536);
 * One geometry out of several pieces. Positions are whole numbers from -32767 to 32767; the mesh carries the real size.
 * The step is always 1, 1/2, 1/4 ... mm and the origin a multiple of it, so flush faces of different meshes stay flush.
 */
-function join(items, grain) {
+function join$1(items, grain) {
 	const box = new THREE.Box3(), b = new THREE.Box3(), size = new THREE.Vector3(), c = new THREE.Vector3();
 	let corners = 0, count = 0, most = 0, widest = -1;
 	for (const p of items) {
@@ -16177,7 +16379,7 @@ function* pack(root, nodes, keep, pieces, outside) {
 		let mesh;
 		if (o.isLineSegments) mesh = joinLines(items);
 		else {
-			const { side, bumpMap, bumpScale, roughnessMap } = o.material, j = join(items, bumpMap || roughnessMap);
+			const { side, bumpMap, bumpScale, roughnessMap } = o.material, j = join$1(items, bumpMap || roughnessMap);
 			mesh = new THREE.Mesh(geometryOf(j), new PackedMaterial({
 				side,
 				bumpMap,
@@ -16215,6 +16417,217 @@ function* pack(root, nodes, keep, pieces, outside) {
 		inner
 	};
 }
+// src/core/still.js
+var STEP$1 = .25, MOST = 65535;
+/** Where things that can move are when nothing is open. Tells every frame which of them are somewhere else. */
+var Places = class {
+	constructor(objects) {
+		const list = [...new Set(objects)], depth = (o) => {
+			let n = 0;
+			while (o = o.parent) n++;
+			return n;
+		};
+		list.sort((a, b) => depth(a) - depth(b));
+		const at = new Map(list.map((o, i) => [o, i]));
+		this.of = (o) => {
+			while (o && !at.has(o)) o = o.parent;
+			return o ? at.get(o) : -1;
+		};
+		this.list = list.map((o) => ({
+			o,
+			parent: o.parent,
+			up: this.of(o.parent),
+			p: o.position.clone(),
+			q: o.quaternion.clone(),
+			s: o.scale.clone(),
+			away: false,
+			hidden: false
+		}));
+	}
+	/** Returns whether anything is away from its place or hidden. */
+	check() {
+		let any = false;
+		for (const n of this.list) {
+			const { o, p, q, s } = n, up = n.up < 0 ? null : this.list[n.up];
+			const own = o.parent !== n.parent || off(o.position, p, .05) || off(o.quaternion, q, 1e-5) || off(o.scale, s, 1e-5);
+			n.away = own || !!up && up.away;
+			n.hidden = !o.visible || !!up && up.hidden;
+			if (!o.visible || own && (o.parent !== n.parent || off(o.position, p, 1) || off(o.quaternion, q, .003) || off(o.scale, s, .003))) any = true;
+		}
+		return any;
+	}
+};
+var off = (a, b, most) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.z - b.z) > most;
+/** The graphics card has it now, so the copy in the main memory can go: phones have little of it. */
+function sent() {
+	this.array = null;
+}
+var Still = class Still {
+	/** Notes where the packed meshes under root are while everything stands where places says. make() may then run at any later time. */
+	static rest(root, places, meshes) {
+		root.updateMatrixWorld(true);
+		const back = new THREE.Matrix4().copy(root.matrixWorld).invert();
+		return meshes.map((o) => ({
+			o,
+			m: o.material,
+			node: places.of(o),
+			at: new THREE.Matrix4().multiplyMatrices(back, o.matrixWorld)
+		})).filter((r) => r.at.determinant() > 0);
+	}
+	/** The large meshes of what rest() noted. A generator, because it takes a while. */
+	static *make(root, places, rest) {
+		const still = new Still(root, places), bins = /* @__PURE__ */ new Map(), nm = new THREE.Matrix3();
+		for (const p of rest) {
+			const { o, m: { side, bumpMap, bumpScale, roughnessMap } } = p, key = [
+				side,
+				bumpMap && bumpMap.uuid,
+				bumpMap && bumpScale,
+				roughnessMap && roughnessMap.uuid,
+				o.castShadow,
+				o.receiveShadow
+			].join();
+			if (!bins.has(key)) bins.set(key, [{
+				list: [],
+				n: 0
+			}]);
+			const all = bins.get(key), n = o.geometry.attributes.position.count;
+			if (all[all.length - 1].n + n > MOST && all[all.length - 1].n) all.push({
+				list: [],
+				n: 0
+			});
+			const last = all[all.length - 1];
+			last.list.push(p);
+			last.n += n;
+		}
+		for (const { list } of [...bins.values()].flat()) {
+			let corners = 0, count = 0;
+			for (const { o: { geometry: g } } of list) {
+				corners += g.attributes.position.count;
+				count += g.index.count;
+			}
+			const place = new Int16Array(corners * 4), normal = new Int8Array(corners * 4), index = corners > MOST ? new Uint32Array(count) : new Uint16Array(count), uv = list[0].o.geometry.attributes.uv ? new Float32Array(corners * 2) : null, box = new THREE.Box3(), v = new THREE.Vector3(), parts = [];
+			let at = 0, t = 0;
+			for (const { o, m, node, at: turn } of list) {
+				if (uv) uv.set(o.geometry.attributes.uv.array, at * 2);
+				const { place: P, normal: N } = o.geometry.userData, I = o.geometry.index.array, first = at, e = turn.elements, q = nm.getNormalMatrix(turn).elements, len = Math.hypot(q[0], q[1], q[2]);
+				for (let i = 0; i < P.length; i += 4, at++) {
+					const x = P[i], y = P[i + 1], z = P[i + 2], l = N[i] / len, r = N[i + 1] / len, w = N[i + 2] / len, k = at * 4;
+					place[k] = Math.round((e[0] * x + e[4] * y + e[8] * z + e[12]) / STEP$1);
+					place[k + 1] = Math.round((e[1] * x + e[5] * y + e[9] * z + e[13]) / STEP$1);
+					place[k + 2] = Math.round((e[2] * x + e[6] * y + e[10] * z + e[14]) / STEP$1);
+					place[k + 3] = P[i + 3];
+					normal[k] = Math.round(q[0] * l + q[3] * r + q[6] * w);
+					normal[k + 1] = Math.round(q[1] * l + q[4] * r + q[7] * w);
+					normal[k + 2] = Math.round(q[2] * l + q[5] * r + q[8] * w);
+					box.expandByPoint(v.set(place[k], place[k + 1], place[k + 2]));
+				}
+				parts.push({
+					o,
+					m,
+					node,
+					start: t,
+					first,
+					in: true
+				});
+				for (let i = 0; i < I.length; i++) index[t++] = I[i] + first;
+				if (parts.length % 40 === 0) yield;
+			}
+			const g = new THREE.BufferGeometry(), both = new THREE.InterleavedBuffer(place, 4).onUpload(sent), { o, m: { side, bumpMap, bumpScale, roughnessMap } } = list[0];
+			g.setAttribute("position", new THREE.InterleavedBufferAttribute(both, 3, 0));
+			g.setAttribute("finish", new THREE.InterleavedBufferAttribute(both, 1, 3));
+			g.setAttribute("normal", new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(normal, 4).onUpload(sent), 3, 0, true));
+			g.setIndex(new THREE.BufferAttribute(index, 1).setUsage(THREE.DynamicDrawUsage));
+			if (uv) g.setAttribute("uv", new THREE.BufferAttribute(uv, 2).onUpload(sent));
+			g.boundingBox = box;
+			g.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+			const mesh = new THREE.Mesh(g, new PackedMaterial({
+				side,
+				bumpMap,
+				bumpScale,
+				roughnessMap
+			}));
+			mesh.scale.setScalar(STEP$1);
+			mesh.updateMatrix();
+			mesh.matrixAutoUpdate = false;
+			mesh.raycast = () => {};
+			mesh.castShadow = o.castShadow;
+			mesh.receiveShadow = o.receiveShadow;
+			mesh.userData = {
+				sh: 1,
+				e: 0,
+				still: true
+			};
+			still.waiting.push({
+				mesh,
+				parts
+			});
+			yield;
+		}
+		return still;
+	}
+	constructor(root, places) {
+		this.root = root;
+		this.places = places;
+		this.groups = [];
+		this.waiting = [];
+	}
+	get meshes() {
+		return this.groups.map((g) => g.mesh);
+	}
+	/**
+	* Puts the next few large meshes in the scene and says whether that was the last. Not all in one picture: sending them to the graphics
+	* card takes a while. From then on update() has to run before every picture. The parts' own shapes leave the card; one that has to draw
+	* itself later sends them again.
+	*/
+	start(few) {
+		for (const g of this.waiting.splice(0, few)) {
+			this.groups.push(g);
+			this.root.add(g.mesh);
+			for (const p of g.parts) p.o.geometry.dispose();
+		}
+		return !this.waiting.length;
+	}
+	/** Which parts draw themselves now? on: whether these parts are to be seen at all. alone(o): the layer of one that draws itself. */
+	update(on, alone) {
+		const nodes = this.places.list;
+		for (const { mesh, parts } of this.groups) {
+			const index = mesh.geometry.index.array;
+			mesh.visible = on;
+			let low = 1e400, high = -1;
+			for (const p of parts) {
+				const { o, m, node } = p, n = node < 0 ? null : nodes[node];
+				const usual = o.material === m && !m.transparent && m.opacity === 1 && m.visible && o.visible && !(n && (n.away || n.hidden)) && m.emissive.r + m.emissive.g + m.emissive.b === 0;
+				o.layers.mask = !on ? 0 : usual ? 2 : alone(o);
+				if (usual === p.in) continue;
+				p.in = usual;
+				const I = o.geometry.index.array, { start, first } = p;
+				if (usual) for (let i = 0; i < I.length; i++) index[start + i] = I[i] + first;
+				else index.fill(0, start, start + I.length);
+				low = Math.min(low, start);
+				high = Math.max(high, start + I.length);
+			}
+			if (high > low) {
+				const a = mesh.geometry.index, { offset, count } = a.updateRange;
+				if (count > 0) {
+					low = Math.min(low, offset);
+					high = Math.max(high, offset + count);
+				}
+				a.updateRange.offset = low;
+				a.updateRange.count = high - low;
+				a.needsUpdate = true;
+			}
+			if (on && !parts.some((p) => p.in)) mesh.visible = false;
+		}
+	}
+	/** Takes the large meshes away again. The parts are left for the caller to show. */
+	end() {
+		for (const { mesh } of [...this.groups, ...this.waiting]) {
+			this.root.remove(mesh);
+			mesh.geometry.dispose();
+			mesh.material.dispose();
+		}
+	}
+};
 // src/machines/966h/outside.js
 var OUTSIDE = {
 	pieces: 8237,
@@ -17539,6 +17952,7 @@ kitG.traverse((m) => {
 var LINGER = 1500;
 var FORGET = 2e4;
 var SLICE$1 = 6;
+var FEW = 2;
 var NEAR = 250;
 /** Everything in the loader that moves by itself. Something new that moves inside a part must be added here. */
 function movers() {
@@ -17598,7 +18012,15 @@ function* packShop() {
 		d.inside = d.g.children.filter((o) => o.isMesh && o.material.map && Math.abs(o.rotation.x + Math.PI / 2) < .01);
 	});
 }
-var work = null, parts = null, rest = [], shown$1 = true, wanted$1 = 0, onCard = true, reason = "";
+var rest = {
+	out: [],
+	ins: []
+}, still = {
+	out: null,
+	ins: null
+};
+var making = null;
+var work = null, parts = null, places$1 = null, shown$2 = true, wanted$1 = 0, onCard = true, reason = "";
 var box = new THREE.Box3();
 function* packLoader() {
 	const { move, nodes, keep, pieces } = loaderPieces(), bits = atob(OUTSIDE.bits);
@@ -17606,13 +18028,8 @@ function* packLoader() {
 	if (!known) console.warn("src/machines/966h/outside.js is out of date, so the whole loader is drawn. Run: npm run outside");
 	yield* packShop();
 	const { outer, inner } = yield* pack(loader, nodes, keep, pieces, (i) => !known || !!(bits.charCodeAt(i >> 3) >> (i & 7) & 1));
-	rest = [.../* @__PURE__ */ new Set([...nodes, ...move])].map((o) => ({
-		o,
-		p: o.position.clone(),
-		q: o.quaternion.clone(),
-		s: o.scale.clone()
-	}));
-	for (const q of PARTS) box.union(HOME[q.id].b);
+	places$1 = new Places([...nodes, ...move]);
+	for (const q of PARTS) box.union(HOME$1[q.id].b);
 	box.expandByScalar(NEAR);
 	parts = {
 		own: new Set(loader.children),
@@ -17624,6 +18041,10 @@ function* packLoader() {
 		joined: [...outer, ...inner].filter((o) => o.isMesh && o.geometry.userData.starts),
 		single: [...outer, ...inner].filter((o) => o.isMesh && !o.geometry.userData.starts)
 	};
+	const joined = (l) => Still.rest(loader, places$1, l.filter((o) => o.isMesh && o.geometry.userData.starts));
+	rest.out = joined(outer);
+	rest.ins = joined(inner);
+	join("out", yield* Still.make(loader, places$1, rest.out));
 	show(false);
 	yield* warmUp();
 }
@@ -17669,17 +18090,68 @@ function lighten() {
 function lightenNow() {
 	while (work) if (work.next().done) work = null;
 }
-var off = (a, b, most) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.z - b.z) > most;
-var moved = () => rest.some(({ o, p, q, s }) => !o.visible || off(o.position, p, 1) || off(o.quaternion, q, .003) || off(o.scale, s, .003));
 var seeThrough = () => parts.outer.some(({ o, m }) => o.material !== m);
-var lost = (o) => PHONE && o.material.transparent && o.material.opacity < .1;
+var lost = (o) => PHONE && o.material.transparent && o.material.opacity < .1, inside$1 = (o) => lost(o) ? 0 : 1, outside = () => 1;
 function show(on) {
-	shown$1 = on;
-	for (const o of parts.inner) o.layers.mask = on && !lost(o) ? 1 : 0;
+	shown$2 = on;
 	if (on) onCard = true;
 }
+/** Puts large meshes in the scene, or takes them away: then their parts draw themselves again. */
+function join(which, made) {
+	if (still[which]) {
+		still[which].end();
+		for (const { o } of rest[which]) o.layers.mask = 1;
+	}
+	still[which] = made;
+	more();
+}
+var rows$1 = /* @__PURE__ */ new Set();
+/** The next few of them. */
+function more() {
+	for (const s of [still.out, still.ins]) if (s) s.start(FEW);
+	rows$1 = new Set([still.out, still.ins].filter(Boolean).flatMap((s) => s.groups.flatMap((g) => g.parts.map((p) => p.o))));
+}
+/** Joins what is seen and not joined yet, a little before every picture. Meanwhile the parts draw themselves. */
+function joinMore() {
+	if ([still.out, still.ins].some((s) => s && s.waiting.length)) {
+		more();
+		return;
+	}
+	if (!making) {
+		const which = !still.out ? "out" : shown$2 && !still.ins ? "ins" : "";
+		if (!which) return;
+		making = {
+			which,
+			work: Still.make(loader, places$1, rest[which])
+		};
+	}
+	const t = performance.now();
+	let step;
+	do
+		step = making.work.next();
+	while (!step.done && performance.now() - t < SLICE$1);
+	if (step.done) {
+		join(making.which, step.value);
+		making = null;
+	}
+}
+/** The same when the trainee leaves the bay: its shapes leave the graphics card. They are joined again on the next visit. */
+function unjoin() {
+	making = null;
+	if (parts) {
+		join("ins", null);
+		join("out", null);
+	}
+}
+renderer.domElement.addEventListener("webglcontextlost", unjoin);
+/** Says for every mesh whether it is drawn, and by whom. */
+function layers() {
+	if (still.out) still.out.update(true, outside);
+	if (still.ins) still.ins.update(shown$2, inside$1);
+	for (const o of parts.inner) if (!rows$1.has(o)) o.layers.mask = shown$2 ? inside$1(o) : 0;
+}
 var CLEAR = PHONE ? .01 : .1;
-var ghost = null, hazy = false;
+var ghost = null;
 var restless = /* @__PURE__ */ new Set();
 function drawGhosts(on) {
 	if (!on) {
@@ -17715,22 +18187,23 @@ function drawGhosts(on) {
 /** Decides before every picture whether the inside is needed. */
 function stepLight(now) {
 	if (!parts || !loader.parent) return;
-	const through = seeThrough();
-	if (PHONE && (through || hazy)) {
-		hazy = through;
-		show(true);
-	}
-	drawGhosts(through);
-	reason = box.containsPoint(cam.position) ? "camera" : moved() ? "moved" : through ? "see-through" : "";
+	const through = seeThrough(), moved = places$1.check();
+	reason = box.containsPoint(cam.position) ? "camera" : moved ? "moved" : through ? "see-through" : "";
 	if (reason) {
 		wanted$1 = now;
-		if (!shown$1) show(true);
-		return;
-	}
-	if (shown$1 && now - wanted$1 > LINGER) show(false);
-	if (!shown$1 && onCard && now - wanted$1 > FORGET) {
+		if (!shown$2) show(true);
+	} else if (shown$2 && now - wanted$1 > LINGER) show(false);
+	joinMore();
+	layers();
+	drawGhosts(through);
+	if (!shown$2 && onCard && now - wanted$1 > FORGET) {
 		onCard = false;
-		for (const o of parts.inner) o.geometry.dispose();
+		if (making && making.which === "ins") making = null;
+		join("ins", null);
+		for (const o of parts.inner) {
+			o.layers.mask = 0;
+			o.geometry.dispose();
+		}
 	}
 }
 window.light = {
@@ -17741,13 +18214,14 @@ window.light = {
 	kinds: kindSum,
 	list: () => OUTSIDE,
 	on: () => !!parts,
-	shown: () => shown$1,
+	shown: () => shown$2,
 	reason: () => reason,
 	onCard: () => onCard,
 	parts: () => parts,
 	ghost: () => ghost,
 	through: () => !!parts && seeThrough(),
-	rest: () => rest,
+	rest: () => places$1.list,
+	still: () => still,
 	box
 };
 // src/bays/loader/loop.js
@@ -17761,11 +18235,11 @@ scene.children.forEach((o) => {
 		o.groundColor.set(4867130);
 	}
 });
-var key = new THREE.DirectionalLight(0xfff1dc, .55);
-key.position.set(-4500, 12e3, 6e3);
-key.castShadow = true;
-key.shadow.mapSize.set(2048, 2048);
-Object.assign(key.shadow.camera, {
+var key$1 = new THREE.DirectionalLight(0xfff1dc, .55);
+key$1.position.set(-4500, 12e3, 6e3);
+key$1.castShadow = true;
+key$1.shadow.mapSize.set(2048, 2048);
+Object.assign(key$1.shadow.camera, {
 	left: -12e3,
 	right: 12e3,
 	top: 11e3,
@@ -17773,9 +18247,9 @@ Object.assign(key.shadow.camera, {
 	near: 1e3,
 	far: 3e4
 });
-key.shadow.bias = -5e-4;
-key.shadow.normalBias = 18;
-scene.add(key);
+key$1.shadow.bias = -5e-4;
+key$1.shadow.normalBias = 18;
+scene.add(key$1);
 scene.traverse((m) => {
 	if (m.isMesh && !m.material.transparent && m.material.isMeshStandardMaterial) {
 		m.castShadow = true;
@@ -17870,6 +18344,7 @@ requestAnimationFrame(tick);
 	}, 400);
 }
 window.lab = {
+	need: NEED,
 	choose,
 	removePart,
 	refit,
@@ -18761,25 +19236,75 @@ var set_voiceOn = (v) => voiceOn = v;
 var set_enterKit = (v) => enterKit = v;
 var set_safeI = (v) => safeI = v;
 // src/people/animate.js
+var lift = null, side = -1, aside = null;
+var END = 9e3;
+var nowX = () => lift.c.x + st[lift.id].off.x, reach = () => lift.s.x / 2 + 700, beside = (n) => Math.max(-9e3, Math.min(END, nowX() + side * (reach() + (n - 1) * 900)));
+var clear = (x, z) => {
+	const { c, s, from, to } = lift, far = taken ? 1250 : 450;
+	for (let k = 0; k <= 1.001; k += .05) if (Math.abs(c.x + from.x + (to.x - from.x) * k - x) < s.x / 2 + far && Math.abs(c.z + from.z + (to.z - from.z) * k - z) < s.z / 2 + far) return false;
+	return used$1.every((u) => x < u[0] - 250 || x > u[1] + 250 || z < u[2] - 250 || z > u[3] + 250);
+};
+var spots = () => [
+	-7600,
+	-3400,
+	-9e3,
+	-1200,
+	1200,
+	3600,
+	6e3,
+	8500
+].map((x) => [x, OBS[1]]).filter((q) => clear(...q));
+late.stepAside = (x, z, half) => {
+	const h = pxz(trainer);
+	if (!lift || Math.hypot(h[0] - x, h[1] - z) > half + 1500) return;
+	const far = (q) => Math.abs(q[0] - x), q = spots().filter((q) => far(q) > half + 1500).sort((p, q) => far(p) - far(q))[0] || [x > 0 ? -9e3 : 8500, OBS[1]];
+	if (aside && aside[0] === q[0]) return;
+	aside = q;
+	go(trainer, [q], faceTo(...q, 0, 0));
+};
+function watchLift() {
+	const next = taken || (PACED && job && job.lift ? job.carry || (jobs.find((j) => j.carry) || {}).carry || null : null);
+	if (next === lift) return;
+	lift = next;
+	if (lift) {
+		const a = lift.c.x + lift.from.x, b = lift.c.x + lift.to.x, r = reach() + 900, left = Math.min(a, b) - r + END, right = END - Math.max(a, b) - r;
+		side = left >= 0 || left >= right ? -1 : 1;
+	}
+	if (view_mode !== "shop" || window.walking) {
+		aside = null;
+		return;
+	}
+	let to = lift && !clear(...OBS) ? spots().sort((p, q) => Math.abs(p[0] - OBS[0]) - Math.abs(q[0] - OBS[0]))[0] : null;
+	if (to || aside && !lift) {
+		const q = to || OBS;
+		go(trainer, [q], faceTo(...q, 0, 0));
+	}
+	aside = to || (lift ? aside : null);
+}
 var ht = 0, pz = PEND.z, px = PEND.x;
 var tmp = new THREE.Vector3(), draw0 = drawCrane;
 function people(dt) {
 	ht += dt;
-	const moving = !!(job || jobs.length || craneHold), p = crane.pos;
+	watchLift();
+	const moving = !!(job || jobs.length || taken || craneHold), p = crane.pos;
 	const parked = !moving && p.distanceTo(PARK) < 60;
-	const wx = parked ? PEND.x : Math.max(-9e3, Math.min(9e3, p.x)), wz = parked ? PEND.z : AISLE + 420;
-	px += (wx - px) * Math.min(1, dt * (parked ? 2.2 : 4));
+	const wx = parked ? PEND.x : lift ? beside(2) : Math.max(-9e3, Math.min(9e3, p.x)), wz = parked ? PEND.z : AISLE + 420;
+	{
+		let d = (wx - px) * Math.min(1, dt * (parked ? 2.2 : 4));
+		if (PACED && !parked && Math.abs(pz - wz) < 60) d = Math.max(-1600 * dt, Math.min(1600 * dt, d));
+		px += d;
+	}
 	pz += (wz - pz) * Math.min(1, dt * (parked ? 2.2 : 4));
 	pendant.position.set(px, 1280, pz);
 	stretch(pendC, W3(px, 6300, pz), W3(px, 1500, pz));
 	const want = parked ? [5300, -5750] : [px - 60, pz - 470], here = pxz(tech1);
-	if (Math.hypot(want[0] - here[0], want[1] - here[1]) > 130) go(tech1, parked && here[1] > 0 ? [[6e3, AISLE], want] : !parked && here[1] < 0 && here[0] > 4500 ? [[6e3, AISLE], want] : [want], faceTo(...want, px, pz));
+	if (!late.walker && Math.hypot(want[0] - here[0], want[1] - here[1]) > 130) go(tech1, parked && here[1] > 0 ? [[6e3, AISLE], want] : !parked && here[1] < 0 && here[0] > 4500 ? [[6e3, AISLE], want] : [want], faceTo(...want, px, pz));
 	tech1.st.hand = moving ? [null, W3(px - 10, 1270, pz - 70)] : [null, null];
 	tech1.st.grip = [0, moving ? 1 : 0];
 	tech1.st.look = moving ? hook.position : null;
-	const lx = job && job.carry ? Math.max(-6e3, Math.min(6e3, p.x - 1300)) : 1400, h2 = pxz(tech2);
+	const lx = lift ? beside(1) : job && job.carry ? Math.max(-6e3, Math.min(6e3, p.x - 1300)) : 1400, h2 = pxz(tech2);
 	const A = window.procAt;
-	if (A) {
+	if (A && !(lift && A.z > 0)) {
 		if (Math.hypot(h2[0] - A.x, h2[1] - A.z) > 200) {
 			const f = faceTo(A.x, A.z, A.cx, A.cz), via = h2[1] < 0 !== A.z < 0 ? [
 				[6200, h2[1] < 0 ? -2700 : AISLE],
@@ -18825,6 +19350,14 @@ function people(dt) {
 		trainer.root.visible = !big;
 	} else trainer.root.visible = true;
 }
+window.crew = {
+	trainer,
+	tech1,
+	tech2,
+	crane,
+	beside: (n) => lift ? beside(n) : NaN,
+	carrying: () => !!(job && job.carry && !job.carry.jack)
+};
 var tL = performance.now();
 set_drawCrane(function() {
 	draw0();
@@ -19790,7 +20323,7 @@ set_enterKit(function() {
 		for (const id in PINS) {
 			const q = mv[PINS[id].L];
 			if (q) {
-				const h = HOME[id].p;
+				const h = HOME$1[id].p;
 				P[id].g.position.set(h.x + q[0][0] - q[1][0], h.y + q[0][1] - q[1][1], h.z);
 			}
 		}
@@ -19985,7 +20518,7 @@ set_enterKit(function() {
 		oil = null;
 		set_cur(solve(0, LT0));
 		pose();
-		for (const id in PINS) P[id].g.position.copy(HOME[id].p);
+		for (const id in PINS) P[id].g.position.copy(HOME$1[id].p);
 		flex.forEach((f) => {
 			const r = f.t.run;
 			r.mesh.geometry.dispose();
@@ -21092,7 +21625,7 @@ var PINACT = [
 					lines: [
 						["h", "حدد القطعة (منورة قدامك): " + P[id].n + "."],
 						...a.map((x) => x.split("|")),
-						["s", (Math.max(HOME[id].s.x, HOME[id].s.y, HOME[id].s.z) < 700 ? "شيل القطعة" : "ارفع القطعة بالونش") + " وحطها في «منطقة وضع الأجزاء»."]
+						["s", (Math.max(HOME$1[id].s.x, HOME$1[id].s.y, HOME$1[id].s.z) < 700 ? "شيل القطعة" : "ارفع القطعة بالونش") + " وحطها في «منطقة وضع الأجزاء»."]
 					]
 				});
 			});
@@ -21511,7 +22044,7 @@ var PINACT = [
 	});
 	const sc = stepCrane;
 	set_stepCrane(function(dt) {
-		sc(busyP ? dt * .55 : dt);
+		sc(busyP && !PACED ? dt * .55 : dt);
 	});
 	(function anim() {
 		mark.material.opacity = .55 + .45 * Math.sin(performance.now() / 160);
@@ -21544,6 +22077,2393 @@ var PINACT = [
 		PR
 	};
 }
+// src/core/crane/physics.js
+var G = 9.81, STEP = 1 / 120, STRETCH = .03;
+var SPEED = {
+	fast: {
+		travel: .6,
+		hoist: .3
+	},
+	slow: {
+		travel: .1,
+		hoist: .08
+	}
+};
+var PUSH = {
+	travel: .3,
+	hoist: .6
+};
+var clamp$1 = (v, a, b) => Math.max(a, Math.min(b, v)), toward = (v, to, most) => v + clamp$1(to - v, -most, most);
+var Lift = class {
+	/**
+	* top: height of the trolley. limits: { x:[a,b], y:[a,b], z:[a,b] } for the hook.
+	* world.support(dx, dz) -> { dy, kind }: how low the load can go there, and on what.
+	* world.touch([dx,dy,dz]) -> { what, axis, by }: what the load is in, and the shortest way out. null when it is free.
+	* world.guide([dx,dy,dz]) -> where guide pins hold it, or null.
+	*/
+	constructor({ top, hook, limits, world }) {
+		Object.assign(this, {
+			top,
+			limits,
+			world,
+			load: null,
+			rest: null,
+			bolted: false,
+			tension: 0,
+			left: 0,
+			events: []
+		});
+		this.trolley = {
+			x: hook[0],
+			z: hook[2],
+			vx: 0,
+			vz: 0
+		};
+		this.y = hook[1];
+		this.vy = 0;
+		this.swing = {
+			x: 0,
+			z: 0,
+			vx: 0,
+			vz: 0
+		};
+		this.tilt = {
+			x: 0,
+			z: 0
+		};
+		this.rock = {
+			x: 0,
+			z: 0,
+			vx: 0,
+			vz: 0
+		};
+		this.lean = {
+			x: 0,
+			z: 0
+		};
+	}
+	/** A load that stands somewhere. com: its centre of gravity when fitted. */
+	place(load, off, rest) {
+		this.body = load;
+		this.off = off.slice();
+		this.rest = rest;
+	}
+	/** Slings on. apex: where the slings meet, measured from the centre of gravity, once they are tight. */
+	attach(apex) {
+		this.load = {
+			...this.body,
+			apex
+		};
+		this.tension = 0;
+	}
+	release() {
+		this.load = null;
+		this.tension = 0;
+		this.swing = {
+			x: 0,
+			z: 0,
+			vx: 0,
+			vz: 0
+		};
+	}
+	get com() {
+		return this.body.com.map((c, i) => c + this.off[i]);
+	}
+	/** Where the hook has to be for the slings to be just tight and straight. */
+	get above() {
+		const a = this.load.apex;
+		return this.com.map((c, i) => c + a[i]);
+	}
+	get hanging() {
+		return !!this.load && !this.rest;
+	}
+	get hook() {
+		if (!this.load) {
+			const L = this.top - this.y, s = this.swing;
+			return [
+				this.trolley.x + s.x,
+				this.y + L - Math.sqrt(Math.max(0, L * L - s.x * s.x - s.z * s.z)),
+				this.trolley.z + s.z
+			];
+		}
+		return [
+			this.trolley.x + this.lean.x,
+			this.y,
+			this.trolley.z + this.lean.z
+		];
+	}
+	/** How far the load swings to each side, in metres. */
+	get sway() {
+		const s = this.swing, w = G / this.length();
+		return Math.sqrt(s.x * s.x + s.z * s.z + (s.vx * s.vx + s.vz * s.vz) / w);
+	}
+	/** Degrees out of level. */
+	get slope() {
+		return Math.hypot(this.tilt.x, this.tilt.z) * 180 / Math.PI;
+	}
+	length() {
+		return Math.max(.4, this.top - this.y + (this.load ? this.load.apex[1] : .2));
+	}
+	say(kind, more = {}) {
+		const last = this.events[this.events.length - 1];
+		if (!last || last.kind !== kind) this.events.push({
+			kind,
+			...more
+		});
+	}
+	/** order: { x, y, z } from -1 to 1. pace: 'fast' or 'slow'. stop: somebody pressed the red button. */
+	step(dt, order, pace = "fast", stop = false) {
+		this.left += Math.min(dt, .1);
+		while (this.left >= STEP) {
+			this.left -= STEP;
+			this.tick(STEP, order, SPEED[pace], stop);
+		}
+	}
+	tick(h, order, speed, stop) {
+		const t = this.trolley, was = {
+			x: t.x,
+			z: t.z,
+			y: this.y
+		}, brake = stop ? 4 : 1, a = {}, both = Math.max(1, Math.hypot(order.x || 0, order.z || 0));
+		for (const k of ["x", "z"]) {
+			const v = "v" + k, before = t[v];
+			t[v] = toward(t[v], stop ? 0 : (order[k] || 0) / both * speed.travel, PUSH.travel * brake * h);
+			t[k] += t[v] * h;
+			const [lo, hi] = this.limits[k];
+			if (t[k] < lo || t[k] > hi) {
+				t[k] = clamp$1(t[k], lo, hi);
+				t[v] = 0;
+			}
+			a[k] = (t[v] - before) / h;
+		}
+		this.vy = toward(this.vy, stop ? 0 : (order.y || 0) * speed.hoist, PUSH.hoist * brake * h);
+		this.y += this.vy * h;
+		const [lo, hi] = this.limits.y;
+		if (this.y < lo || this.y > hi) {
+			this.y = clamp$1(this.y, lo, hi);
+			this.vy = 0;
+		}
+		if (!this.load) return this.sweep(h, a, .06);
+		if (this.rest) this.standing(h, was);
+		else this.hang(h, a, was);
+		this.settle(h);
+	}
+	/** A weight on a rope, seen from the moving trolley. */
+	sweep(h, a, damp) {
+		const s = this.swing, w = G / this.length(), c = 2 * damp * Math.sqrt(w);
+		for (const k of ["x", "z"]) {
+			s["v" + k] += (-w * s[k] - c * s["v" + k] - a[k]) * h;
+			s[k] += s["v" + k] * h;
+		}
+	}
+	/** The load still stands on something: the slings are slack, or getting tight. */
+	standing(h, was) {
+		const t = this.trolley, up = this.above, pull = this.y - up[1];
+		this.tension = clamp$1(pull / STRETCH, 0, 1);
+		for (const [k, i] of [["x", 0], ["z", 2]]) {
+			const far = Math.abs(t[k] - up[i]);
+			if (far > Math.abs(was[k] - up[i]) && (far > .6 || this.tension > .1 && far > .02)) {
+				t[k] = was[k];
+				t["v" + k] = 0;
+				this.say("drag");
+			}
+			this.lean[k] *= 1 - Math.min(1, h * 5);
+		}
+		if (this.bolted && this.tension > .5) {
+			this.y = was.y;
+			this.vy = 0;
+			this.say("bolted");
+			return;
+		}
+		if (this.tension < 1) return;
+		const c = this.com;
+		this.swing = {
+			x: c[0] - t.x,
+			z: c[2] - t.z,
+			vx: 0,
+			vz: 0
+		};
+		this.from = this.rest;
+		this.rest = null;
+		this.events.push({
+			kind: "up",
+			from: this.from
+		});
+	}
+	hang(h, a, was) {
+		const L = this.load, t = this.trolley, s = this.swing, under = this.world.support(this.off[0], this.off[2]), lift = this.off[1] - under.dy, tied = this.wantTilt() > this.mayTilt(lift);
+		this.tension = 1;
+		this.sweep(h, a, tied ? .8 : .05 + .15 * clamp$1(1 - lift / .6, 0, 1));
+		const R = this.length(), rise = R - Math.sqrt(Math.max(0, R * R - s.x * s.x - s.z * s.z));
+		const p = [
+			t.x + s.x - L.com[0],
+			this.y - L.apex[1] + rise - L.com[1],
+			t.z + s.z - L.com[2]
+		];
+		for (let i = 0; i < 4; i++) {
+			const hit = this.world.touch(p);
+			if (!hit) break;
+			const { what, axis, by } = hit;
+			p[axis] += by;
+			if (axis === 1) {
+				if (this.vy < 0) {
+					this.say("bump", {
+						what,
+						speed: -this.vy
+					});
+					this.vy = 0;
+					this.y = Math.max(this.y, was.y);
+				}
+				continue;
+			}
+			const k = axis ? "z" : "x", v = "v" + k, into = -Math.sign(by) * (s[v] + t[v]);
+			s[k] += by;
+			if (into > 0) {
+				if (into > .05) this.say("bump", {
+					what,
+					speed: into
+				});
+				s[v] = Math.sign(by) * into * .15 - t[v];
+			}
+			if (Math.abs(s[k]) > .3 && Math.sign(t[k] - was[k]) === -Math.sign(by)) {
+				t[k] = was[k];
+				t[v] = 0;
+			}
+		}
+		const g = this.world.guide && this.world.guide(p);
+		if (g) {
+			for (const [k, i] of [["x", 0], ["z", 2]]) if (g[i] !== p[i]) {
+				s[k] += g[i] - p[i];
+				p[i] = g[i];
+				s["v" + k] = -t["v" + k];
+				if (Math.abs(s[k]) > .3 && Math.abs(t[k] - L.com[i] - g[i]) > Math.abs(was[k] - L.com[i] - g[i])) {
+					t[k] = was[k];
+					t["v" + k] = 0;
+					this.say("low");
+				}
+			}
+		}
+		const low = this.world.support(p[0], p[2]);
+		this.off = p;
+		if (p[1] <= low.dy) {
+			p[1] = low.dy;
+			if (this.vy <= 0) {
+				this.rest = low.kind;
+				this.say("down", {
+					on: low.kind,
+					speed: -this.vy
+				});
+			}
+		}
+	}
+	/** How far it would lean, and how far it can while one end still touches. */
+	wantTilt() {
+		const a = this.load.apex;
+		return Math.hypot(Math.atan(a[0] / a[1]), Math.atan(a[2] / a[1]));
+	}
+	mayTilt(lift) {
+		return Math.max(0, lift) / this.body.half;
+	}
+	/**
+	* Turns the load. It leans exactly as much as its rope, plus what the slings add when they are off the centre.
+	* Only that second part has a life of its own. As one swinging thing the two amplified each other: twice the rope's angle.
+	*/
+	settle(h) {
+		const { apex: a, gyr } = this.load, T = this.tilt, K = this.rock, w = G * a[1] / (a[1] * a[1] + gyr * gyr), c = .6 * Math.sqrt(w), L = this.length();
+		const most = this.rest ? 0 : this.mayTilt(this.off[1] - this.world.support(this.off[0], this.off[2]).dy);
+		for (const [k, i] of [["x", 0], ["z", 2]]) {
+			const v = "v" + k, rope = this.rest ? 0 : -this.swing[k] / L, was = T[k];
+			K[v] += (((this.rest ? 0 : -Math.atan(a[i] / a[1])) - K[k]) * w - K[v] * c) * h;
+			K[k] += K[v] * h;
+			T[k] = K[k] + rope;
+			if (Math.abs(T[k]) > most) {
+				T[k] = this.rest ? was * (1 - Math.min(1, h * 8)) : clamp$1(T[k], -most, most);
+				K[k] = T[k] - rope;
+				K[v] = 0;
+			}
+			if (!this.rest) {
+				const lead = this.off[i] + this.load.com[i] + a[i] * Math.cos(T[k]) + a[1] * Math.sin(T[k]) - this.trolley[k];
+				this.lean[k] += (lead - this.lean[k]) * Math.min(1, h * 6);
+			}
+		}
+	}
+};
+/** Drives the crane by itself: up, across, down. For the skip button, and for the tests. */
+var Pilot = class {
+	constructor(lift, stops) {
+		this.lift = lift;
+		this.stops = stops;
+		this.calm = 0;
+	}
+	get done() {
+		return !this.stops.length;
+	}
+	/** stops: [{ x, y, z, near, gentle, most }] for the hook. most: how much of full speed sideways. Parts that are left out stay as they are. */
+	order(dt) {
+		const l = this.lift, p = this.stops[0], o = {
+			x: 0,
+			y: 0,
+			z: 0
+		};
+		if (!p) return o;
+		const near = p.near ?? .03;
+		let ok = true;
+		const far = Math.max(1, ...["x", "z"].map((k) => p[k] === void 0 ? 0 : Math.abs(p[k] - l.trolley[k]) * 1.1));
+		for (const k of ["x", "z"]) if (p[k] !== void 0) {
+			const e = p[k] - l.trolley[k];
+			o[k] = clamp$1(e * 1.1 / far + (l.hanging ? l.swing[k] * .5 : 0), -(p.most ?? 1), p.most ?? 1);
+			if (Math.abs(e) > near || Math.abs(l.trolley["v" + k]) > .05) ok = false;
+		}
+		if (p.y !== void 0) {
+			const e = p.y - l.y;
+			o.y = clamp$1(e * 4, -1, 1) * (p.gentle ? .3 : 1);
+			if (Math.abs(e) > .02 || Math.abs(l.vy) > .02) ok = false;
+		}
+		if (p.until) ok = p.until();
+		if (ok && l.hanging && l.sway > (p.calm ?? .05)) ok = false;
+		this.calm = ok ? this.calm + dt : 0;
+		if (this.calm > .15) {
+			this.stops.shift();
+			this.calm = 0;
+		}
+		return o;
+	}
+};
+// src/core/crane/field.js
+var FLOOR = 0, FLAT_THINGS = .04, NONE = 1e9;
+/** Where the corners of a mesh are in the world, in metres. */
+function corners(o, m) {
+	const P = o.geometry.attributes.position, from = P.isInterleavedBufferAttribute ? P.data : P, A = from.array, step = P.isInterleavedBufferAttribute ? from.stride : P.itemSize, at = P.offset || 0, e = m.elements, V = new Float32Array(P.count * 3);
+	for (let i = 0, k = at, j = 0; i < P.count; i++, k += step) {
+		const x = A[k], y = A[k + 1], z = A[k + 2];
+		V[j++] = (e[0] * x + e[4] * y + e[8] * z + e[12]) / 1e3;
+		V[j++] = (e[1] * x + e[5] * y + e[9] * z + e[13]) / 1e3;
+		V[j++] = (e[2] * x + e[6] * y + e[10] * z + e[14]) / 1e3;
+	}
+	return V;
+}
+/** Calls put(cell, height) for every cell that a mesh covers. grid: { x0, z0, nx, nz, cell }. */
+function cover(o, m, grid, put, each) {
+	const V = corners(o, m), I = o.geometry.index && o.geometry.index.array, n = I ? I.length : V.length / 3, { x0, z0, nx, nz, cell } = grid;
+	const mark = (x, z, y) => {
+		const i = Math.floor(x), k = Math.floor(z);
+		if (i >= 0 && k >= 0 && i < nx && k < nz) put(k * nx + i, y);
+	};
+	const edge = (ax, ay, az, bx, by, bz) => {
+		const s = Math.ceil(Math.max(Math.abs(bx - ax), Math.abs(bz - az)) * 1.5);
+		if (s > 4e3) return;
+		for (let i = 0; i <= s; i++) {
+			const f = s ? i / s : 0;
+			mark(ax + (bx - ax) * f, az + (bz - az) * f, ay + (by - ay) * f);
+		}
+	};
+	for (let t = 0; t + 2 < n; t += 3) {
+		const a = (I ? I[t] : t) * 3, b = (I ? I[t + 1] : t + 1) * 3, c = (I ? I[t + 2] : t + 2) * 3, ay = V[a + 1], by = V[b + 1], cy = V[c + 1];
+		if (each) each(V, a, b, c);
+		const ax = (V[a] - x0) / cell, az = (V[a + 2] - z0) / cell, bx = (V[b] - x0) / cell, bz = (V[b + 2] - z0) / cell, cx = (V[c] - x0) / cell, cz = (V[c + 2] - z0) / cell;
+		const u0 = Math.min(ax, bx, cx), u1 = Math.max(ax, bx, cx), w0 = Math.min(az, bz, cz), w1 = Math.max(az, bz, cz);
+		if (u1 < 0 || w1 < 0 || u0 > nx || w0 > nz) continue;
+		if (u1 - u0 < 1 && w1 - w0 < 1) {
+			mark(ax, az, ay);
+			mark(bx, bz, by);
+			mark(cx, cz, cy);
+			continue;
+		}
+		edge(ax, ay, az, bx, by, bz);
+		edge(bx, by, bz, cx, cy, cz);
+		edge(cx, cy, cz, ax, ay, az);
+		const det = (bx - ax) * (cz - az) - (cx - ax) * (bz - az);
+		if (Math.abs(det) < 1e-6) continue;
+		for (let k = Math.max(0, Math.floor(w0)); k <= Math.min(nz - 1, w1); k++) for (let i = Math.max(0, Math.floor(u0)); i <= Math.min(nx - 1, u1); i++) {
+			const px = i + .5 - ax, pz = k + .5 - az, u = (px * (cz - az) - (cx - ax) * pz) / det, v = ((bx - ax) * pz - px * (bz - az)) / det;
+			if (u >= 0 && v >= 0 && u + v <= 1) put(k * nx + i, ay + u * (by - ay) + v * (cy - ay));
+		}
+	}
+}
+/** Every drawn mesh under o that the grid could meet. skip: things that do not count. */
+function meshes(o, skip, list = []) {
+	if (!o.visible || skip.has(o) || o.isSkinnedMesh || o.userData.still) return list;
+	if (o.isMesh && o.geometry.attributes.position) list.push(o);
+	for (const c of o.children) meshes(c, skip, list);
+	return list;
+}
+var each = (o, f) => {
+	if (!o.isInstancedMesh) return f(o.matrixWorld);
+	const m = new THREE.Matrix4();
+	for (let i = 0; i < o.count; i++) {
+		o.getMatrixAt(i, m);
+		f(m.premultiply(o.matrixWorld));
+	}
+};
+var Load = class {
+	/** groups: the things that hang together. They stand where they are now; moved: how far that is from where they belong. */
+	constructor(groups, moved) {
+		const list = groups.flatMap((g) => {
+			g.updateWorldMatrix(true, true);
+			return meshes(g, /* @__PURE__ */ new Set());
+		}), box = new THREE.Box3(), b = new THREE.Box3();
+		for (const o of list) each(o, (m) => {
+			if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+			box.union(b.copy(o.geometry.boundingBox).applyMatrix4(m));
+		});
+		const lo = box.min.toArray().map((v) => v / 1e3), hi = box.max.toArray().map((v) => v / 1e3), s = hi.map((v, i) => v - lo[i]), cell = Math.max(.02, Math.max(s[0], s[2]) / 70);
+		this.cell = cell;
+		this.size = s;
+		const g = {
+			x0: lo[0],
+			z0: lo[2],
+			nx: Math.ceil(s[0] / cell) + 1,
+			nz: Math.ceil(s[2] / cell) + 1,
+			cell
+		}, low = new Float32Array(g.nx * g.nz).fill(NONE), high = new Float32Array(g.nx * g.nz).fill(-1e9);
+		let area = 0, x = 0, y = 0, z = 0;
+		const weigh = (V, a, b, c) => {
+			const ux = V[b] - V[a], uy = V[b + 1] - V[a + 1], uz = V[b + 2] - V[a + 2], vx = V[c] - V[a], vy = V[c + 1] - V[a + 1], vz = V[c + 2] - V[a + 2], q = Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 6;
+			area += q * 3;
+			x += q * (V[a] + V[b] + V[c]);
+			y += q * (V[a + 1] + V[b + 1] + V[c + 1]);
+			z += q * (V[a + 2] + V[b + 2] + V[c + 2]);
+		};
+		for (const o of list) each(o, (m) => cover(o, m, g, (i, h) => {
+			if (h < low[i]) low[i] = h;
+			if (h > high[i]) high[i] = h;
+		}, weigh));
+		const c = [
+			x / area,
+			y / area,
+			z / area
+		];
+		this.grid = g;
+		this.high = high;
+		this.moved = moved;
+		/** The balance point when the part is fitted, and how far the load reaches from it. */
+		this.com = c.map((v, i) => v - moved[i]);
+		this.half = Math.hypot(Math.max(hi[0] - c[0], c[0] - lo[0]), Math.max(hi[2] - c[2], c[2] - lo[2]));
+		this.reach = {
+			x: [lo[0] - c[0], hi[0] - c[0]],
+			y: [lo[1] - c[1], hi[1] - c[1]],
+			z: [lo[2] - c[2], hi[2] - c[2]]
+		};
+		const has = (i, k) => i >= 0 && k >= 0 && i < g.nx && k < g.nz && low[k * g.nx + i] < NONE, rim = (i, k) => [
+			[1, 0],
+			[-1, 0],
+			[0, 1],
+			[0, -1]
+		].some(([a, b]) => !has(i + a, k + b) && has(i - a, k - b) && has(i - 2 * a, k - 2 * b));
+		const X = [], Y = [], Z = [];
+		for (let k = 0; k < g.nz; k++) for (let i = 0; i < g.nx; i++) {
+			const h = low[k * g.nx + i];
+			if (h < NONE && !rim(i, k)) {
+				X.push(g.x0 + (i + .5) * cell - c[0]);
+				Y.push(h - c[1]);
+				Z.push(g.z0 + (k + .5) * cell - c[2]);
+			}
+		}
+		this.x = Float32Array.from(X);
+		this.y = Float32Array.from(Y);
+		this.z = Float32Array.from(Z);
+	}
+	/** The place on its upper side nearest to (x, z), all measured from the balance point. */
+	surface(x, z) {
+		const g = this.grid, c = this.com.map((v, i) => v + this.moved[i]);
+		let best = 1e9, at = null;
+		for (let k = 0; k < g.nz; k++) for (let i = 0; i < g.nx; i++) {
+			const h = this.high[k * g.nx + i];
+			if (h === -1e9) continue;
+			const px = g.x0 + (i + .5) * g.cell - c[0], pz = g.z0 + (k + .5) * g.cell - c[2], d = (px - x) ** 2 + (pz - z) ** 2;
+			if (d < best - 1e-9) {
+				best = d;
+				at = [
+					px,
+					h - c[1],
+					pz
+				];
+			}
+		}
+		return at;
+	}
+};
+var Field = class {
+	/**
+	* area: { x: [a, b], z: [a, b] }, where the load can go. ceiling: what is higher than this is not in the way.
+	* things: [{ o, name, skip }] to look at; skip: a Set of objects that do not count (the crane, the people, the load itself).
+	* A generator, because it takes a while. Use for (const _ of field.measure()) or a few steps in every picture.
+	*/
+	constructor(load, area, ceiling, things, skip) {
+		const cell = load.cell, x0 = area.x[0] - load.half - .1, z0 = area.z[0] - load.half - .1;
+		Object.assign(this, {
+			load,
+			ceiling,
+			things,
+			skip,
+			hit: "",
+			ready: false
+		});
+		this.grid = {
+			x0,
+			z0,
+			cell,
+			nx: Math.ceil((area.x[1] - x0 + load.half + .1) / cell),
+			nz: Math.ceil((area.z[1] - z0 + load.half + .1) / cell)
+		};
+	}
+	*measure() {
+		const g = this.grid, top = this.top = new Float32Array(g.nx * g.nz).fill(FLOOR), who = this.who = new Uint16Array(g.nx * g.nz), names = this.names = [""], b = new THREE.Box3(), x1 = g.x0 + g.nx * g.cell, z1 = g.z0 + g.nz * g.cell;
+		let n = 0;
+		for (const { o: root, name, skip = this.skip } of this.things) {
+			names.push(name);
+			const id = names.length - 1;
+			root.updateWorldMatrix(true, true);
+			for (const o of meshes(root, skip)) {
+				if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+				each(o, (m) => {
+					b.copy(o.geometry.boundingBox).applyMatrix4(m);
+					if (b.min.x / 1e3 > x1 || b.max.x / 1e3 < g.x0 || b.min.z / 1e3 > z1 || b.max.z / 1e3 < g.z0 || b.min.y / 1e3 > this.ceiling) return;
+					cover(o, m, g, (i, h) => {
+						if (h > top[i] && h > FLAT_THINGS && h < this.ceiling) {
+							top[i] = h;
+							who[i] = id;
+						}
+					});
+					n += o.geometry.attributes.position.count;
+				});
+				if (n > 4e3) {
+					n = 0;
+					yield;
+				}
+			}
+		}
+		this.ready = true;
+	}
+	/** How low the load can hang there, as `off` tells heights. Sets hit to the name of what it would meet. tilt: how it leans. */
+	low(dx, dz, tilt = FLAT) {
+		const { load: { com, x: X, y: Y, z: Z }, grid: { x0, z0, nx, nz, cell }, top } = this, sx = Math.sin(tilt.x), sz = Math.sin(tilt.z), ax = (com[0] + dx - x0) / cell, az = (com[2] + dz - z0) / cell;
+		let most = -1e9, at = -1;
+		for (let k = 0; k < X.length; k++) {
+			const i = Math.floor(ax + X[k] / cell), j = Math.floor(az + Z[k] / cell);
+			if (i < 0 || j < 0 || i >= nx || j >= nz) continue;
+			const q = j * nx + i, h = top[q] - Y[k] + X[k] * sx + Z[k] * sz;
+			if (h > most) {
+				most = h;
+				at = q;
+			}
+		}
+		this.hit = at < 0 ? "" : this.names[this.who[at]];
+		return most - com[1];
+	}
+	/** The highest thing at one place. */
+	above(x, z) {
+		const { x0, z0, nx, nz, cell } = this.grid, i = Math.floor((x - x0) / cell), k = Math.floor((z - z0) / cell);
+		return i < 0 || k < 0 || i >= nx || k >= nz ? 0 : this.top[k * nx + i];
+	}
+	/** Where the load would stand on the empty floor. */
+	get floor() {
+		return FLOOR - this.load.com[1] - this.load.reach.y[0];
+	}
+	/**
+	* The best way sideways from one place to another, as { need, stops }: how high the load has to hang, and the corners of the way.
+	* near: this close to the end nothing counts, because there the load goes down into its place.
+	*/
+	way(from, to, near) {
+		const dx = to[0] - from[0], dz = to[1] - from[1], d = Math.min(Math.abs(dx), Math.abs(dz)), slant = [from[0] + Math.sign(dx) * d, from[1] + Math.sign(dz) * d];
+		let best = null;
+		for (const [stops, ...more] of [
+			[[to], [slant, to]],
+			[[[to[0], from[1]], to]],
+			[[[from[0], to[1]], to]]
+		]) {
+			let need = -1e9, what = "";
+			for (const list of [stops, ...more]) {
+				let a = from;
+				for (const b of list) {
+					const r = this.along(a, b, to, near);
+					if (r.need > need) ({need, what} = r);
+					a = b;
+				}
+			}
+			if (!best || need < best.need - .15) best = {
+				need,
+				stops,
+				what
+			};
+		}
+		return best;
+	}
+	/** How high it has to hang between two places. With a hand's width to each side, because a load swings. */
+	along(a, b, to, near) {
+		const d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(d / (this.grid.cell * 2))), sx = d ? (b[1] - a[1]) / d * .08 : 0, sz = d ? -(b[0] - a[0]) / d * .08 : 0;
+		let need = -1e9, what = "";
+		for (let i = 0; i <= n; i++) {
+			const x = a[0] + (b[0] - a[0]) * i / n, z = a[1] + (b[1] - a[1]) * i / n;
+			if (Math.hypot(x - to[0], z - to[1]) < near) continue;
+			for (const s of i % 2 ? [0] : [
+				0,
+				-1,
+				1
+			]) {
+				const h = this.low(x + sx * s, z + sz * s);
+				if (h > need) {
+					need = h;
+					what = this.hit;
+				}
+			}
+		}
+		return {
+			need,
+			what
+		};
+	}
+};
+var FLAT = {
+	x: 0,
+	z: 0
+};
+// src/core/crane/job.js
+var PULLS = .3, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), far = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+var HOME = {
+	x: .16,
+	z: .1,
+	tight: .01
+}, AWAY$1 = {
+	x: .22,
+	z: .22,
+	tight: .02
+};
+/** Four places along the part. One pair has the balance point exactly in the middle, and not the same pair for every part. */
+function places(load, name) {
+	const { x, z } = load.reach, k = x[1] - x[0] >= z[1] - z[0] ? 0 : 2, [lo, hi] = k ? z : x, h = .8 * Math.min(-lo, hi), n = [...name].reduce((s, c) => s + c.charCodeAt(0), 0), side = hi > -lo * 1.3 ? 1 : -lo > hi * 1.3 ? -1 : n % 2 ? 1 : -1;
+	const rows = Math.max(-lo, hi) > h * 1.6 ? [[
+		-1,
+		-.3,
+		1,
+		1.45
+	]] : [[
+		-1,
+		-.3,
+		.6,
+		1
+	], [
+		-.95 / .75,
+		-.75,
+		.2,
+		.75
+	]];
+	return {
+		half: h,
+		list: rows[n % rows.length].map((v) => v * h * side * (rows.length > 1 && n % rows.length ? .8 : 1)).sort((a, b) => a - b).map((t) => ({
+			t,
+			at: k ? [
+				0,
+				0,
+				t
+			] : [
+				t,
+				0,
+				0
+			],
+			top: k ? load.surface(0, t) : load.surface(t, 0)
+		}))
+	};
+}
+var Job = class {
+	/**
+	* groups: what is lifted. from, away: where it is now and where it goes when it is off, as far from its fitted place. out: off the machine, or back on.
+	* slide: which way it comes off its studs when something is above it, or null. fix: { kind: 'bolts' | 'pins' | 'vice' | 'none', n }.
+	* crane: { top, hook, limits, drop }: height of the trolley, where the hook is, how far it reaches, how far below its middle the slings meet.
+	* things, skip, ceiling: what can be in the way (field.js). people(): [[x, z, stop, go, lead]] of everybody near; lead: seconds of driving at them that are added to stop. weight: kg or null. pair: lifting points used last time.
+	*/
+	constructor(o) {
+		Object.assign(this, {
+			name: o.name,
+			out: o.out,
+			fix: o.fix,
+			weight: o.weight,
+			people: o.people || (() => []),
+			crane: o.crane,
+			from: o.from,
+			away: o.away,
+			wish: o.slide
+		});
+		const load = this.load = new Load(o.groups, o.from), set = places(load, o.name);
+		this.points = set.list;
+		this.half = set.half;
+		const lim = o.crane.limits, w = Math.hypot(o.away[0], o.away[2]), box = (i) => [Math.max(lim["xz"[i / 2]][0], Math.min(load.com[i], load.com[i] + o.away[i]) - .6), Math.min(lim["xz"[i / 2]][1], Math.max(load.com[i], load.com[i] + o.away[i]) + .6)];
+		this.field = new Field(load, {
+			x: box(0),
+			z: box(2)
+		}, o.ceiling, o.things, o.skip);
+		this.work = this.field.measure();
+		this.span = w;
+		const world = {
+			support: (x, z) => {
+				const f = this.spot(x, z);
+				return f ? {
+					dy: f.p[1],
+					kind: f.kind
+				} : {
+					dy: this.field.floor,
+					kind: "floor"
+				};
+			},
+			touch: (p) => this.touch(p),
+			guide: (p) => this.guide(p)
+		};
+		this.lift = new Lift({
+			top: o.crane.top,
+			hook: o.crane.hook,
+			limits: lim,
+			world
+		});
+		this.lift.place({
+			com: load.com,
+			gyr: Math.max(.15, load.half * .5),
+			half: load.half
+		}, o.from, o.out ? "home" : "away");
+		this.loose = null;
+		this.ends = [{
+			kind: "home",
+			p: [
+				0,
+				0,
+				0
+			],
+			high: .3,
+			...HOME
+		}, {
+			kind: "away",
+			p: o.away,
+			high: .25,
+			...AWAY$1
+		}];
+		Object.assign(this, {
+			step: "points",
+			pair: (o.pair || []).slice(),
+			order: {
+				x: 0,
+				y: 0,
+				z: 0
+			},
+			slow: false,
+			stop: false,
+			near: null,
+			pilot: null,
+			faults: [],
+			notes: [],
+			t: 0,
+			tried: false,
+			left: o.out ? o.fix.n : 0,
+			slid: 0,
+			ready: false,
+			best: 0,
+			k: 0
+		});
+		if (this.pair.length === 2) this.step = "hook";
+		this.lift.bolted = o.out && o.fix.n > 0;
+	}
+	/** Measures for a few milliseconds. The rest of the plan follows from the result. */
+	measure(ms = 6) {
+		if (this.ready) return;
+		const end = performance.now() + ms;
+		let r;
+		do
+			r = this.work.next();
+		while (!r.done && performance.now() < end);
+		if (!r.done) return;
+		const f = this.field, [home, away] = this.ends, { com, reach } = this.load, lim = this.crane.limits.y;
+		let need = -9;
+		this.over = "";
+		for (const [x, z] of [
+			[0, 0],
+			[.02, 0],
+			[-.02, 0],
+			[0, .02],
+			[0, -.02]
+		]) {
+			const h = f.low(x, z);
+			if (h > need) {
+				need = h;
+				this.over = f.hit;
+			}
+		}
+		this.straight = need;
+		this.slide = null;
+		if (need > .45 && this.wish) for (const m of [
+			1,
+			1.4,
+			1.8,
+			2.3,
+			2.8
+		]) {
+			const s = this.wish.map((v) => v * m), k = 1 - .06 / Math.hypot(...s), h = Math.max(f.low(s[0], s[2]), f.low(s[0] * k, s[2] * k)) - s[1];
+			if (!this.slide || h < need - .02) {
+				this.slide = s;
+				need = h;
+			}
+			if (h < .3) break;
+		}
+		const free = away.p.slice(), back = Math.sign(free[2]) * .03;
+		for (let i = 0; i < 20 && f.low(free[0], free[2]) > free[1] + .3; i++) free[2] -= back;
+		if (free[2] !== away.p[2] && f.low(free[0], free[2]) <= free[1] + .3) {
+			free[2] -= back * 2;
+			away.p = free;
+			if (!this.out) this.lift.place(this.lift.body, free, "away");
+		}
+		if (this.slide) home.p = this.slide;
+		home.high = Math.max(.3, need + .05);
+		const a = this.out ? home : away, b = this.out ? away : home, way = this.way = f.way([a.p[0], a.p[2]], [b.p[0], b.p[2]], b === away ? .3 : .12);
+		const least = reach.y[1] + .22 + this.crane.drop, most = lim[1] - .05 - com[1] - least;
+		this.need = way.need;
+		this.travel = clamp(Math.max(way.need + Math.max(.1, .06 + this.load.half * .1), a.p[1] + .35, b.p[1] + .35), -9, most);
+		this.cramped = way.need + .02 > most;
+		const above = Math.max(...this.points.map((p) => f.above(com[0] + home.p[0] * +!!this.slide + p.at[0], com[2] + p.at[2]))) - com[1];
+		this.rise = clamp(Math.max(reach.y[1] + .15 + this.half * 1.1, .5, this.slide || home.high > .5 ? above + .3 : 0) + this.crane.drop, least, Math.max(least, lim[1] - .05 - com[1] - this.travel));
+		this.ready = true;
+		if (this.out) this.lift.bolted = this.left > 0 || !!this.slide;
+	}
+	/** The end of the way that this place belongs to. */
+	spot(x, z) {
+		return this.ends.find((f) => Math.abs(x - f.p[0]) <= f.x && Math.abs(z - f.p[2]) <= f.z);
+	}
+	guide(p) {
+		const f = this.spot(p[0], p[2]);
+		if (!f || p[1] - f.p[1] > f.high) return null;
+		const k = Math.max(0, p[1] - f.p[1]) / f.high, c = (v, o, m) => o + clamp(v - o, -m, m);
+		return [
+			c(p[0], f.p[0], f.tight + (f.x - f.tight) * k),
+			p[1],
+			c(p[2], f.p[2], f.tight + (f.z - f.tight) * k)
+		];
+	}
+	touch(p) {
+		const end = this.spot(p[0], p[2]);
+		if (end && p[1] - end.p[1] <= end.high) {
+			this.loose = p.slice();
+			return null;
+		}
+		const f = this.field, t = this.lift.tilt, d = f.low(p[0], p[2], t) - p[1], what = f.hit;
+		if (d <= 5e-4 || !what) {
+			this.loose = p.slice();
+			return null;
+		}
+		const was = this.loose;
+		if (d < .12 || !was) return {
+			what,
+			axis: 1,
+			by: Math.min(d, .12)
+		};
+		const free = (x, z) => f.low(x, z, t) - p[1] <= 5e-4;
+		if (p[0] !== was[0] && free(was[0], p[2])) return {
+			what,
+			axis: 0,
+			by: was[0] - p[0]
+		};
+		if (p[2] !== was[2] && free(p[0], was[2])) return {
+			what,
+			axis: 2,
+			by: was[2] - p[2]
+		};
+		return p[0] !== was[0] ? {
+			what,
+			axis: 0,
+			by: was[0] - p[0]
+		} : p[2] !== was[2] ? {
+			what,
+			axis: 2,
+			by: was[2] - p[2]
+		} : {
+			what,
+			axis: 1,
+			by: Math.min(d, .02)
+		};
+	}
+	get goal() {
+		return this.ends[this.out ? 1 : 0];
+	}
+	get start() {
+		return this.ends[this.out ? 0 : 1];
+	}
+	get height() {
+		const s = this.spot(this.lift.off[0], this.lift.off[2]);
+		return this.lift.off[1] - (s ? s.p[1] : this.field.floor);
+	}
+	apex(pair = this.pair) {
+		const a = this.points[pair[0]].at, b = this.points[pair[1]].at;
+		return [
+			(a[0] + b[0]) / 2,
+			this.rise,
+			(a[2] + b[2]) / 2
+		];
+	}
+	/** Where the hook has to be now, or null. */
+	aimAt() {
+		if (this.lift.load || this.pair.length < 2 || this.step !== "hook" || !this.ready) return null;
+		const a = this.apex();
+		return this.lift.com.map((v, i) => v + a[i]);
+	}
+	overHook() {
+		const a = this.aimAt();
+		if (!a) return false;
+		const l = this.lift, h = l.hook;
+		return Math.hypot(h[0] - a[0], h[2] - a[2]) < .09 && h[1] < a[1] - .02 && h[1] > a[1] - .45 && Math.hypot(l.trolley.vx, l.trolley.vz, l.vy) < .06;
+	}
+	/** How far the crane still has to go. Measured at the crane: following a load that swings only makes it swing more. */
+	toGo() {
+		const a = this.aimAt(), l = this.lift, t = l.trolley, c = this.load.com;
+		let x, z, w = .09, d = .09;
+		if (a) [x, z] = [a[0], a[2]];
+		else if (!l.hanging || !/carry|lower/.test(this.step)) return null;
+		else {
+			const s = this.leg();
+			x = c[0] + s[0];
+			z = c[2] + s[1];
+			if (this.last) {
+				w = this.goal.x * .6;
+				d = this.goal.z * .7;
+			}
+		}
+		const dx = x - t.x, dz = z - t.z;
+		return {
+			dx,
+			dz,
+			x: Math.abs(dx) > w ? Math.sign(dx) : 0,
+			z: Math.abs(dz) > d ? Math.sign(dz) : 0
+		};
+	}
+	/** The next corner of the way, or its end. */
+	leg() {
+		const s = this.way.stops, end = s[s.length - 1], o = this.lift.off;
+		if (s.length > 1 && !this.turned && (Math.hypot(o[0] - s[0][0], o[2] - s[0][1]) < .2 || Math.hypot(o[0] - end[0], o[2] - end[1]) < Math.hypot(s[0][0] - end[0], s[0][1] - end[1]) * .9 && this.field.low(o[0], o[2]) < o[1])) this.turned = true;
+		this.last = s.length < 2 || !!this.turned;
+		return this.last ? end : s[0];
+	}
+	get crooked() {
+		return this.step === "raise" && this.lift.hanging && !this.pilot && this.lift.wantTilt() * 57.3 > 5;
+	}
+	get canUnhook() {
+		return !!this.lift.load && !!this.lift.rest && this.lift.tension === 0;
+	}
+	get canSlide() {
+		return !!this.lift.load && !!this.lift.rest && this.lift.tension >= PULLS && this.left === 0;
+	}
+	get done() {
+		return this.step === "done";
+	}
+	say(kind, bad = true, more = "") {
+		this.notes.push({
+			kind,
+			bad,
+			more,
+			at: this.t
+		});
+	}
+	fault(kind, more = "") {
+		if (!this.faults.some((f) => f.kind === kind && f.more === more)) this.faults.push({
+			kind,
+			more
+		});
+	}
+	pick(i) {
+		if (this.step !== "points") return;
+		const k = this.pair.indexOf(i);
+		if (k >= 0) this.pair.splice(k, 1);
+		else {
+			if (this.pair.length === 2) this.pair.shift();
+			this.pair.push(i);
+		}
+	}
+	pointsDone() {
+		if (this.step === "points" && this.pair.length === 2) this.step = "hook";
+	}
+	morePoints() {
+		if (this.step === "hook") {
+			this.step = "points";
+			this.pilot = null;
+		}
+	}
+	attach() {
+		if (!this.overHook()) return;
+		this.lift.attach(this.apex());
+		this.tried = false;
+		this.step = !this.out || this.freed ? "raise" : this.left ? "free" : this.slide ? "slide" : "raise";
+		this.say("on", false);
+	}
+	/** The next bolt out, or in again. */
+	bolt() {
+		if (this.step === "free" && this.left) {
+			if (--this.left) return;
+			this.lift.bolted = !!this.slide;
+			this.step = this.slide ? "slide" : "raise";
+			this.freed = !this.slide;
+		} else if (this.step === "fasten") {
+			this.left++;
+			if (this.left >= this.fix.n) this.step = "unhook";
+		}
+	}
+	/** Off its studs, or onto them: the technicians push while the crane carries. */
+	push() {
+		if (/slide/.test(this.step) && this.canSlide && !this.pushing) this.pushing = 1;
+	}
+	horn() {
+		this.horned = this.t;
+		if (this.onHorn) this.onHorn();
+	}
+	unhook() {
+		if (!this.canUnhook) return;
+		const on = this.lift.rest, home = this.start;
+		this.pilot = null;
+		if (on === this.goal.kind && this.step === "unhook") {
+			this.lift.release();
+			this.step = "settle";
+			this.k = 0;
+			this.say("off", false);
+			return;
+		}
+		if (this.step !== "raise" && this.step !== "carry" && this.step !== "lower") return;
+		this.lift.release();
+		this.step = "points";
+		this.pair = [];
+		this.lift.bolted = on === home.kind && this.left > 0;
+	}
+	/** Down again where it came from, to choose other lifting points. */
+	relay() {
+		const l = this.lift, h = this.start, c = this.load.com, a = l.load.apex;
+		const over = this.spot(l.off[0], l.off[2]) === h, lean = Math.tan(Math.min(.9, l.wantTilt())) * this.half;
+		this.pilot = new Pilot(l, [...!over ? [{
+			y: c[1] + a[1] + Math.max(h.p[1] + h.high + .1 + lean, l.off[1]),
+			calm: 9
+		}, {
+			x: c[0] + h.p[0],
+			z: c[2] + h.p[2],
+			near: .02,
+			calm: .14
+		}] : [], {
+			y: -9,
+			gentle: true,
+			until: () => !!l.rest && l.tension === 0
+		}]);
+		this.pilot.end = () => this.unhook();
+	}
+	/** Does the step the trainee is at. */
+	/** Driving straight at the place it slides into: stop half a metre before it and let the load come to rest, because there is no room to swing. */
+	short(a, b) {
+		if (!this.slide || this.goal.kind !== "home") return [];
+		const x = b[0] - a[0], z = b[1] - a[1], d = Math.hypot(x, z), s = Math.hypot(this.slide[0], this.slide[2]);
+		return d < .1 || (x * this.slide[0] + z * this.slide[2]) / (d * s) > -.5 ? [] : [[b[0] - x / d * Math.min(.5, d / 2), b[1] - z / d * Math.min(.5, d / 2)]];
+	}
+	auto() {
+		if (this.pilot) {
+			this.pilot = null;
+			return;
+		}
+		if (!this.ready) return;
+		this.horn();
+		const l = this.lift, s = this.step, c = this.load.com, up = (dy) => c[1] + dy + this.apex()[1], at = (p) => ({
+			x: c[0] + p[0],
+			z: c[2] + p[1]
+		}), go = (stops, end) => {
+			this.pilot = new Pilot(l, stops);
+			this.pilot.end = end;
+		}, g = this.goal, end = [g.p[0], g.p[2]], exact = g.kind === "home" ? {
+			near: .015,
+			calm: .02
+		} : { near: .05 };
+		if (s === "points") {
+			this.pair = this.best2();
+			this.pointsDone();
+		} else if (s === "hook") {
+			const t = this.aimAt(), high = this.crane.limits.y[1] - .06;
+			go([
+				{ y: Math.max(l.y, high) },
+				{
+					x: t[0],
+					z: t[2],
+					near: .02
+				},
+				{ y: t[1] - .12 }
+			], () => this.attach());
+		} else if (s === "free" || s === "fasten") this.turning = this.turning || 0;
+		else if (/slide/.test(s)) go([{
+			y: up(l.off[1]) + .02,
+			until: () => l.tension >= PULLS
+		}], () => this.push());
+		else if (s === "raise") {
+			if (l.wantTilt() * 57.3 > 5) return this.relay();
+			go([{ y: up(this.start.p[1] + .15) }, { y: up(this.travel) }]);
+		} else if (s === "carry") {
+			const way = this.way.stops.slice(this.turned ? 1 : 0), last = way.pop(), short = this.short(way.length ? way.at(-1) : [l.off[0], l.off[2]], last);
+			go([
+				{ y: up(this.travel) },
+				...way.map((p) => ({
+					...at(p),
+					near: .1,
+					calm: .2
+				})),
+				...short.map((p) => ({
+					...at(p),
+					near: .05,
+					calm: .03
+				})),
+				{
+					...at(last),
+					...exact,
+					most: short.length ? .3 : 1
+				}
+			]);
+		} else if (s === "lower") go([
+			{
+				...at(end),
+				...exact
+			},
+			{
+				y: up(g.p[1] + Math.max(.2, g.high + .04)),
+				calm: exact.calm
+			},
+			{
+				y: -9,
+				gentle: true,
+				until: () => l.rest === g.kind && (l.tension === 0 || !!this.slide && g.kind === "home")
+			}
+		]);
+		else if (s === "unhook") go([{
+			y: -9,
+			gentle: true,
+			until: () => l.tension === 0
+		}], () => this.unhook());
+	}
+	/** The two lifting points that have the balance point between them. */
+	best2() {
+		let best = null, least = 9;
+		for (let a = 0; a < 4; a++) for (let b = a + 1; b < 4; b++) {
+			const m = Math.abs(this.points[a].t + this.points[b].t);
+			if (m < least) {
+				least = m;
+				best = [a, b];
+			}
+		}
+		return best;
+	}
+	tick(dt) {
+		const l = this.lift;
+		this.measure();
+		if (this.step === "done") return;
+		if (this.step !== "points") this.t += dt;
+		if (this.turning !== void 0) {
+			this.turning += dt;
+			if (!/free|fasten/.test(this.step)) this.turning = void 0;
+			else if (this.turning > .28) {
+				this.turning = 0;
+				this.bolt();
+			}
+		}
+		if (this.step === "settle") {
+			this.k = Math.min(1, this.k + dt / .8);
+			if (this.k === 1) this.step = "done";
+		}
+		if (this.pushing) {
+			const v = Math.min(1, dt / 1.6), was = this.slid;
+			this.slid = clamp(this.slid + (this.step === "slide" ? v : -v), 0, 1);
+			const d = this.slid - was;
+			this.slide.forEach((s, i) => {
+				l.off[i] += s * d;
+				if (i !== 1) l.trolley["xz"[i / 2]] += s * d;
+				else l.y += s * d;
+			});
+			if (this.step === "slide" ? this.slid === 1 : this.slid === 0) {
+				this.pushing = 0;
+				if (this.step === "slide") {
+					this.step = "raise";
+					this.freed = true;
+					l.bolted = false;
+				} else {
+					l.off = [
+						0,
+						0,
+						0
+					];
+					this.step = this.fix.n ? "fasten" : "unhook";
+				}
+			}
+			l.vy = l.trolley.vx = l.trolley.vz = 0;
+			return;
+		}
+		let order = { ...this.order }, pace = this.slow ? "slow" : "fast";
+		if (this.pilot) {
+			if (this.pilot.done) {
+				const e = this.pilot.end;
+				this.pilot = null;
+				if (e) e();
+				order = {
+					x: 0,
+					y: 0,
+					z: 0
+				};
+			} else {
+				order = this.pilot.order(dt);
+				pace = "fast";
+				if (this.near !== null && !(this.t - this.horned < 1)) this.horn();
+			}
+		}
+		this.gap();
+		if (this.near !== null && (order.y < 0 || (order.x || order.z) && !this.leaves(order))) {
+			if (!this.pilot) {
+				this.say("person");
+				this.fault("person");
+			}
+			order.x = order.z = 0;
+			order.y = Math.max(0, order.y);
+		}
+		const v0 = l.vy, was = {
+			x: l.trolley.x,
+			z: l.trolley.z
+		};
+		l.step(dt, order, pace, this.stop);
+		if (!l.load) this.clearHook(was);
+		for (const e of l.events.splice(0)) {
+			if (e.kind === "bolted" && !(this.pilot && /slide/.test(this.step))) {
+				this.say(this.left ? "bolted" : "studs");
+				if (this.left) this.fault("bolted");
+			}
+			if (e.kind === "drag") {
+				this.say("drag");
+				this.fault("drag");
+			}
+			if (e.kind === "bump") {
+				this.say("bump", true, e.what);
+				this.fault("bump", e.what);
+			}
+			if (e.kind === "low" && !this.pilot && this.spot(l.off[0], l.off[2]) === this.ends[0]) {
+				this.say("bump", true, this.over);
+				this.fault("bump", this.over);
+			}
+			if (e.kind === "down") {
+				if (-v0 > .16) {
+					this.say("hard");
+					this.fault("hard");
+				}
+				if (e.on === "floor") this.say("floor");
+			}
+		}
+		this.next();
+	}
+	/** Which step it is now. */
+	next() {
+		const l = this.lift, s = this.step, y = l.off[1], g = this.goal, away = far(l.off, g.p), rise = y - this.start.p[1];
+		if (s === "raise" && l.hanging) {
+			this.best = Math.max(this.best, rise);
+			if (!this.tried && rise > .08 && Math.abs(l.vy) < .03) {
+				this.tried = true;
+				if (l.wantTilt() * 57.3 > 5) {
+					this.say("tilt");
+					this.fault("tilt");
+				} else this.say("level", false);
+			}
+			if (!this.tried && rise > .4) {
+				this.tried = true;
+				this.fault("test");
+				this.say("test");
+				if (l.wantTilt() * 57.3 > 5) {
+					this.say("tilt");
+					this.fault("tilt");
+				}
+			}
+			if (y > this.travel - .06) this.step = "carry";
+		}
+		if (s === "carry" && l.hanging && away < (g.kind === "home" ? .1 : .3)) this.step = "lower";
+		if (s === "lower") {
+			if (away > (g.kind === "home" ? .5 : .8)) this.step = "carry";
+			if (l.rest === g.kind) this.arrive();
+		}
+		if ((s === "unhook" || s === "fasten" || s === "slidein") && l.hanging) this.step = "lower";
+	}
+	arrive() {
+		if (this.out) this.step = "unhook";
+		else {
+			this.lift.bolted = !!this.slide;
+			if (this.slide) this.slid = 1;
+			this.step = this.slide ? "slidein" : this.fix.n ? "fasten" : "unhook";
+			this.left = 0;
+		}
+	}
+	/** Does this order take the load away from everybody who is too close? Then the crane obeys: that is how the trainee gets out of it. */
+	leaves({ x, z }) {
+		const { reach } = this.load, { trolley } = this.lift, cx = trolley.x + (reach.x[0] + reach.x[1]) / 2, cz = trolley.z + (reach.z[0] + reach.z[1]) / 2, w = (reach.x[1] - reach.x[0]) / 2, d = (reach.z[1] - reach.z[0]) / 2;
+		return this.close.every(([px, pz]) => {
+			const u = (px - cx) / w, v = (pz - cz) / d, ax = Math.abs(u) > 1 || Math.abs(u) >= Math.abs(v) ? -Math.sign(u) : 0, az = Math.abs(v) > 1 || Math.abs(v) > Math.abs(u) ? -Math.sign(v) : 0;
+			return x * ax >= 0 && z * az >= 0 && x * ax + z * az > 0;
+		});
+	}
+	/** Somebody too close to the load. Once it has stopped for them, a load that swings back does not start it again. */
+	gap() {
+		const l = this.lift, { reach, com } = this.load, x = com[0] + l.off[0], z = com[2] + l.off[2];
+		let least = null;
+		const close = [];
+		if (l.hanging) for (const [px, pz, stop, go, lead = 0] of this.people()) {
+			const t = l.trolley, sooner = this.pilot ? 0 : lead * Math.max(0, (t.vx * (px - x) + t.vz * (pz - z)) / (Math.hypot(px - x, pz - z) || 1));
+			const d = Math.hypot(Math.max(x + reach.x[0] - px, px - x - reach.x[1], 0), Math.max(z + reach.z[0] - pz, pz - z - reach.z[1], 0));
+			if (d < (this.near === null ? stop + sooner : Math.max(go, stop + sooner))) {
+				close.push([px, pz]);
+				if (least === null || d < least) least = d;
+			}
+		}
+		this.close = close;
+		this.near = least;
+	}
+	/** The empty hook does not go through things. */
+	clearHook(was) {
+		if (!this.ready || /settle|done/.test(this.step)) return;
+		const l = this.lift, t = l.trolley, moved = was.x !== t.x || was.z !== t.z || l.vy < 0, h = Math.min(this.crane.limits.y[1] - .1, this.field.above(t.x, t.z) + .3), a = this.step === "hook" && this.aimAt();
+		if (l.y >= h || a && Math.hypot(a[0] - t.x, a[2] - t.z) < .12) return;
+		if (this.field.above(was.x, was.z) + .3 < h && (was.x !== t.x || was.z !== t.z)) {
+			t.x = was.x;
+			t.z = was.z;
+			t.vx = t.vz = 0;
+		} else {
+			l.y = Math.min(h, l.y + .02);
+			l.vy = Math.max(0, l.vy);
+		}
+		if (moved) this.say("hook");
+	}
+};
+// src/core/crane/rig.js
+var V$1 = (x, y, z) => new THREE.Vector3(x, y, z), mm = (p) => V$1(p[0] * 1e3, p[1] * 1e3, p[2] * 1e3), N = 10, UP = V$1(0, 1, 0);
+var std = (c, metalness, roughness) => new THREE.MeshStandardMaterial({
+	color: c,
+	metalness,
+	roughness
+});
+var drawn = (f) => {
+	const c = document.createElement("canvas");
+	c.width = c.height = 128;
+	f(c.getContext("2d"));
+	const t = new THREE.CanvasTexture(c);
+	t.encoding = THREE.sRGBEncoding;
+	return t;
+};
+var disc = (n, sel) => drawn((g) => {
+	g.beginPath();
+	g.arc(64, 64, 56, 0, 7);
+	g.fillStyle = sel ? "#f2b705" : "#1d232a";
+	g.fill();
+	g.lineWidth = 7;
+	g.strokeStyle = sel ? "#17130a" : "#f2b705";
+	g.stroke();
+	g.fillStyle = sel ? "#17130a" : "#fff";
+	g.font = "900 72px system-ui,Tahoma,sans-serif";
+	g.textAlign = "center";
+	g.textBaseline = "middle";
+	g.fillText(n, 64, 69);
+});
+var mark$1 = () => drawn((g) => {
+	g.translate(64, 64);
+	g.beginPath();
+	g.arc(0, 0, 60, 0, 7);
+	g.fillStyle = "#fff";
+	g.fill();
+	for (let q = 0; q < 4; q++) {
+		g.beginPath();
+		g.moveTo(0, 0);
+		g.arc(0, 0, 52, q * Math.PI / 2, (q + 1) * Math.PI / 2);
+		g.fillStyle = q % 2 ? "#f2b705" : "#111";
+		g.fill();
+	}
+});
+var Rig = class {
+	constructor(job, groups) {
+		this.job = job;
+		const { load } = job, com = load.com, half = Math.max(load.size[0], load.size[2]) / 2, big = Math.max(.1, Math.min(.24, half * .28)) * 1e3;
+		this.parts = groups.map((g) => {
+			g.updateWorldMatrix(true, true);
+			return {
+				g,
+				fit: g.matrixWorld.clone().premultiply(new THREE.Matrix4().makeTranslation(...job.from.map((v) => -v * 1e3))),
+				keep: [
+					g.position.clone(),
+					g.quaternion.clone(),
+					g.scale.clone()
+				]
+			};
+		});
+		this.all = new THREE.Group();
+		this.fixed = new THREE.Group();
+		this.fixed.matrixAutoUpdate = false;
+		this.all.add(this.fixed);
+		scene.add(this.all);
+		const put = (geo, m, par) => {
+			const o = new THREE.Mesh(geo, m);
+			o.castShadow = true;
+			o.userData.sh = 1;
+			par.add(o);
+			return o;
+		}, on = (p) => mm(p.map((v, i) => v + com[i]));
+		const ring = new THREE.TorusGeometry(26, 7, 8, 24), green = std(4034381, .4, .45), flat = (t, size, order) => {
+			const s = new THREE.Sprite(new THREE.SpriteMaterial({
+				map: t,
+				depthTest: false,
+				transparent: true
+			}));
+			s.scale.setScalar(size);
+			s.renderOrder = order;
+			this.fixed.add(s);
+			return s;
+		};
+		this.eyes = job.points.map((p, i) => {
+			const e = put(ring, green, this.fixed);
+			e.position.copy(on(p.top)).y += 20;
+			const off = disc(i + 1, false), sel = disc(i + 1, true), s = flat(off, big, 9);
+			s.position.copy(e.position).y += big * .8;
+			return {
+				e,
+				s,
+				off,
+				sel,
+				at: e.position.clone()
+			};
+		});
+		this.mark = flat(mark$1(), big * .75, 8);
+		this.mark.position.copy(on(load.surface(0, 0)));
+		const hex = new THREE.CylinderGeometry(15, 15, 14, 6), washer = new THREE.CylinderGeometry(22, 22, 4, 16), steel = std(0xb9bdc2, .8, .35), n = job.fix.kind === "bolts" ? job.fix.n : 0, { x, z } = load.reach;
+		this.bolts = Array.from({ length: n }, (_, i) => {
+			const per = Math.ceil(n / 2), side = i % 2 ? 1 : 0, k = per > 1 ? (i >> 1) / (per - 1) : .5, b = new THREE.Group();
+			put(hex, steel, b).position.y = 10;
+			put(washer, steel, b).position.y = 2;
+			b.position.copy(on(load.surface(x[0] + (x[1] - x[0]) * (.1 + .8 * k), z[side] * .8)));
+			b.userData = {
+				y: b.position.y,
+				k: job.left > i ? 1 : 0
+			};
+			this.fixed.add(b);
+			return b;
+		});
+		const rope = new THREE.CylinderGeometry(9, 9, 1, 8);
+		this.ropes = new THREE.InstancedMesh(rope, std(0xc9ccd0, .75, .35), 20);
+		this.ropes.castShadow = true;
+		this.ropes.frustumCulled = false;
+		this.ropes.userData.sh = 1;
+		this.all.add(this.ropes);
+		this.tag = put(new THREE.CylinderGeometry(6, 6, 1, 6), std(0xe06a1b, 0, .9), this.all);
+		this.aimM = new THREE.MeshBasicMaterial({
+			color: 0xffc933,
+			transparent: true,
+			opacity: .85,
+			depthTest: false
+		});
+		this.aim = new THREE.Group();
+		this.all.add(this.aim);
+		const r = new THREE.Mesh(new THREE.TorusGeometry(150, 8, 8, 40), this.aimM), l = new THREE.Mesh(new THREE.CylinderGeometry(5, 5, 1400, 6), this.aimM);
+		r.rotation.x = Math.PI / 2;
+		l.position.y = 700;
+		r.renderOrder = l.renderOrder = 8;
+		this.aim.add(r, l);
+		this.turn = new THREE.Quaternion();
+		this.drawn = V$1(0, 0, 0);
+		this.m = new THREE.Matrix4();
+		this.o = new THREE.Object3D();
+	}
+	/** Puts the load where it hangs. */
+	pose() {
+		const { lift, load } = this.job, m = this.m;
+		this.turn.setFromEuler(new THREE.Euler(lift.tilt.z, 0, -lift.tilt.x));
+		const c = this.drawn = mm(lift.com), from = mm(load.com);
+		m.makeRotationFromQuaternion(this.turn).setPosition(from.clone().negate().applyQuaternion(this.turn).add(c));
+		this.fixed.matrix.copy(m);
+		this.fixed.matrixWorldNeedsUpdate = true;
+		for (const { g, fit } of this.parts) {
+			const w = m.clone().multiply(fit);
+			if (g.parent) {
+				g.parent.updateWorldMatrix(true, false);
+				w.premultiply(g.parent.matrixWorld.clone().invert());
+			}
+			w.decompose(g.position, g.quaternion, g.scale);
+		}
+	}
+	/** hookM: the hook's own turning; holder: hands of the one with the guide rope, or null. */
+	draw(dt, hookTurn, holder, stretch) {
+		const { job, o } = this, { lift, step, load } = job, h = mm(lift.hook), sel = /points|hook/.test(step);
+		this.ropes.visible = !!lift.load;
+		if (lift.load) {
+			const from = V$1(0, -job.crane.drop * 1e3, 0).applyQuaternion(hookTurn).add(h), at = V$1(0, 0, 0);
+			if (this.legs !== lift.load) {
+				this.legs = lift.load;
+				const a = lift.load.apex;
+				this.len = job.pair.map((i) => {
+					const p = job.points[i].top;
+					return Math.hypot(p[0] - a[0], p[1] + .02 - a[1] + job.crane.drop, p[2] - a[2]) * 1e3;
+				});
+			}
+			job.pair.forEach((i, k) => {
+				const to = this.eyes[i].at.clone().applyMatrix4(this.fixed.matrix), d = from.distanceTo(to), L = this.len[k], sag = Math.sqrt(Math.max(0, .375 * d * (L - d))), was = from.clone(), sx = Math.sign(to.x - from.x), sz = Math.sign(to.z - from.z), wide = Math.abs(to.x - from.x) > Math.abs(to.z - from.z);
+				for (let n = 1; n <= N; n++) {
+					const f = n / N, q = 4 * f * (1 - f);
+					at.copy(from).lerp(to, f);
+					at.y -= sag * q;
+					at[wide ? "x" : "z"] += (wide ? sx : sz) * sag * .2 * q;
+					o.position.copy(was).lerp(at, .5);
+					o.scale.set(1, was.distanceTo(at) + 2, 1);
+					o.quaternion.setFromUnitVectors(UP, at.clone().sub(was).normalize());
+					o.updateMatrix();
+					this.ropes.setMatrixAt(k * N + n - 1, o.matrix);
+					was.copy(at);
+				}
+			});
+			this.ropes.instanceMatrix.needsUpdate = true;
+		}
+		const a = job.aimAt();
+		this.aim.visible = !!a;
+		if (a) {
+			this.aim.position.copy(mm(a));
+			this.aim.position.y -= 190;
+			this.aimM.color.set(job.overHook() ? 4640874 : 0xffc933);
+		}
+		this.eyes.forEach((e, i) => {
+			const on = job.pair.includes(i), t = on ? e.sel : e.off;
+			e.s.visible = sel && !lift.load;
+			e.e.visible = sel || on;
+			if (e.s.material.map !== t) {
+				e.s.material.map = t;
+				e.s.material.needsUpdate = true;
+			}
+		});
+		this.mark.visible = step === "points";
+		this.bolts.forEach((b, i) => {
+			const u = b.userData, on = job.left > i;
+			u.k += ((on ? 1 : 0) - u.k) * Math.min(1, dt * 9);
+			b.visible = u.k > .03;
+			b.position.y = u.y + (1 - u.k) * 220;
+			b.rotation.y = (1 - u.k) * 14;
+		});
+		this.tag.visible = !!holder && lift.hanging;
+		if (this.tag.visible) {
+			const { x, z, y } = load.reach, p = V$1(((Math.sign(holder.x / 1e3 - lift.com[0]) || 1) > 0 ? x[1] : x[0]) * 900, y[0] * 600, z[1] * 500).applyQuaternion(this.turn).add(this.drawn);
+			stretch(this.tag, p, holder);
+		}
+	}
+	/** Back to how the groups were held before: their turning and size. Whoever ends the lift sets the place. */
+	end() {
+		for (const { g, keep } of this.parts) {
+			g.position.copy(keep[0]);
+			g.quaternion.copy(keep[1]);
+			g.scale.copy(keep[2]);
+		}
+		scene.remove(this.all);
+		this.all.traverse((o) => {
+			if (o.geometry && !o.isSprite) o.geometry.dispose();
+			if (o.material) {
+				if (o.material.map) o.material.map.dispose();
+				o.material.dispose();
+			}
+			if (o.isInstancedMesh) o.dispose();
+		});
+		for (const e of this.eyes) {
+			e.off.dispose();
+			e.sel.dispose();
+		}
+	}
+};
+// src/core/crane/screen.js
+var ar = (n) => String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d]).replace(".", "٫");
+var css = document.createElement("style");
+css.textContent = `
+body.lifting header,body.lifting nav,body.lifting #panel,body.lifting #view>*:not(canvas):not(#lift){display:none!important}
+#lift{position:absolute;inset:0;z-index:6;pointer-events:none;direction:rtl;font:14px/1.55 system-ui,"Segoe UI",Tahoma,sans-serif;color:#eef1f4;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#lift button{pointer-events:auto;font:inherit;color:inherit;cursor:pointer;border:1px solid #56616e;background:rgba(29,35,42,.88);border-radius:10px;touch-action:manipulation}
+#lift button:focus-visible{outline:3px solid #7cc4ff;outline-offset:2px}
+#lift .top{position:absolute;top:10px;right:10px;left:10px;display:flex;gap:8px;align-items:flex-start;justify-content:space-between}
+#lift .card{background:rgba(20,24,29,.88);border-radius:12px;padding:10px 14px;max-width:440px;flex:0 1 440px}
+#lift .card small{color:#f2b705;font-weight:700;font-size:12px}#lift .card b{display:block;font-size:17px;line-height:1.4;margin:1px 0 3px}#lift .card p{margin:0;color:#ccd3da;text-wrap:pretty}
+#lift .say{margin-top:8px;padding:7px 10px;border-radius:8px;background:#5d2018;color:#ffe3dc;font-weight:600}#lift .say.good{background:#1f4a2e;color:#d9f5e1}#lift .say[hidden]{display:none}
+#lift .side{display:flex;flex-direction:column;gap:6px}#lift .side button{padding:7px 12px;white-space:nowrap;font-size:13px;min-height:36px}#lift .side .on{background:#f2b705;color:#17130a;border-color:#f2b705;font-weight:700}
+#lift .num{position:absolute;left:0;right:0;bottom:14px;display:flex;justify-content:center;gap:6px;flex-wrap:wrap;padding:0 190px}
+#lift .num span{background:rgba(20,24,29,.84);border-radius:8px;padding:4px 10px;font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}#lift .num span.bad{background:#7a2a1e}#lift .num span.good{background:#1f6a3a}
+#lift .act{position:absolute;left:0;right:0;bottom:64px;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;padding:0 190px}
+#lift .act button{background:#f2b705;color:#17130a;border-color:#f2b705;font-weight:800;font-size:16px;padding:12px 20px}#lift .act button:disabled{background:rgba(29,35,42,.88);color:#8f9aa5;border-color:#56616e;font-weight:600}#lift .act button.two{background:rgba(29,35,42,.92);color:#eef1f4;border-color:#8f9aa5}
+#lift .pad{position:absolute;left:14px;bottom:14px;width:168px;height:168px;border-radius:50%;background:rgba(20,24,29,.55);direction:ltr}
+#lift .pad button,#lift .ud button{position:absolute;width:56px;height:56px;padding:0;font-weight:700;font-size:13px;touch-action:none;background:rgba(43,51,61,.94)}#lift .pad button{border-radius:50%;left:56px;top:56px}
+#lift .pad button.way{box-shadow:0 0 0 3px #f2b705}#lift button.down{background:#f2b705!important;color:#17130a!important}
+#lift .ud{position:absolute;right:14px;bottom:14px;width:132px;height:176px}#lift .ud button{right:0;width:64px;height:84px;font-size:15px}#lift .ud .u{top:0}#lift .ud .d{bottom:0}
+#lift .ud .stop{right:70px;top:0;width:62px;height:62px;border-radius:50%;background:#c22a1b;border:3px solid #ffd9d2;color:#fff;font-size:14px}#lift .ud .stop.on{background:#fff;color:#c22a1b}#lift .ud .slow{right:70px;top:70px;width:62px;height:46px}#lift .ud .slow.on{background:#2e6fb0}#lift .ud .hornb{right:70px;bottom:0;width:62px;height:52px}#lift .ud .hornb.call{background:#f2b705;color:#17130a;animation:lc .7s infinite alternate}@keyframes lc{to{background:#fff3c4}}
+#lift .end{position:absolute;inset:auto 0 50% 0;transform:translateY(50%);margin:auto;width:min(430px,calc(100% - 24px));background:rgba(20,24,29,.95);border-radius:14px;padding:18px 20px;pointer-events:auto}#lift .end[hidden]{display:none}#lift .end h2{font-size:20px;margin:0 0 6px}#lift .end ul{margin:6px 0 12px;padding-inline-start:20px}#lift .end li{margin:3px 0}#lift .end button{background:#f2b705;color:#17130a;font-weight:800;padding:10px 18px;border-color:#f2b705}
+#lift.quiet .pad,#lift.quiet .ud{display:none}
+@media(max-width:760px){#lift .card{padding:8px 11px;font-size:13px}#lift .card b{font-size:15px}#lift .side button{padding:6px 9px;font-size:12px}#lift .num{bottom:200px;padding:0 8px}#lift .num span{font-size:12px;padding:3px 7px}#lift .act{bottom:238px;padding:0 8px}#lift .act button{padding:11px 15px;font-size:15px}#lift .pad{left:8px;bottom:12px}#lift .ud{right:8px;bottom:12px}#lift.quiet .num{bottom:14px}#lift.quiet .act{bottom:52px}}
+@media(max-height:480px){#lift .card p{font-size:12px}#lift .act{bottom:54px}#lift .num{bottom:10px}}
+@media(prefers-reduced-motion:reduce){#lift .hornb.call{animation:none!important}}`;
+document.head.appendChild(css);
+var HTML = `<div class="top"><div class="card"><small></small><b></b><p></p><div class="say" role="status" hidden></div></div>
+<div class="side"><button data-a="cam">زاوية تانية</button><button data-a="auto">اعمل الخطوة دي عني</button><button data-a="finish">خلّصها على طول</button><button data-a="leave">إلغاء وخروج</button></div></div>
+<div class="act"></div><div class="num"></div>
+<div class="pad"><button data-m="x1">قدام</button><button data-m="x-1">ورا</button><button data-m="z1">يمين</button><button data-m="z-1">شمال</button></div>
+<div class="ud"><button class="u" data-m="y1">رفع</button><button class="d" data-m="y-1">نزول</button><button class="stop" data-a="stop" aria-pressed="false">وقف</button><button class="slow" data-a="slow" aria-pressed="false">بطيء</button><button class="hornb" data-a="horn">سرينة</button></div>
+<div class="end" hidden></div>`;
+var FIX = {
+	bolts: [
+		"المسامير",
+		"مسمار",
+		"لسه مربوطة"
+	],
+	vice: [
+		"المنجلتين",
+		"منجلة",
+		"لسه ماسكة"
+	],
+	none: [
+		"",
+		"",
+		""
+	]
+};
+var KEYS = {
+	ArrowRight: [1, 0],
+	ArrowLeft: [-1, 0],
+	ArrowUp: [0, -1],
+	ArrowDown: [0, 1]
+};
+var Screen = class {
+	/** job; place: what the target is called; finish(), leave(), close(): what the buttons do; rig: for tapping the numbers. */
+	constructor({ job, rig, place, finish, leave, close }) {
+		Object.assign(this, {
+			job,
+			rig,
+			place,
+			close,
+			finish,
+			leave,
+			angle: 0,
+			shown: "",
+			said: 0,
+			sayT: 0,
+			key: "",
+			html: "",
+			held: /* @__PURE__ */ new Map(),
+			undo: []
+		});
+		const el = this.el = document.createElement("div");
+		el.id = "lift";
+		el.innerHTML = HTML;
+		$("#view").appendChild(el);
+		document.body.classList.add("lifting");
+		resize();
+		const q = (s) => el.querySelector(s);
+		Object.assign(this, {
+			title: q(".card b"),
+			text: q(".card p"),
+			no: q(".card small"),
+			sayE: q(".say"),
+			act: q(".act"),
+			num: q(".num"),
+			end: q(".end"),
+			stopB: q(".stop"),
+			slowB: q(".slow"),
+			hornB: q(".hornb"),
+			autoB: q("[data-a=auto]")
+		});
+		this.pads = [...el.querySelectorAll(".pad button")].map((b) => ({
+			b,
+			k: b.dataset.m[0],
+			s: +b.dataset.m.slice(1)
+		}));
+		this.moves = [...el.querySelectorAll("[data-m]")];
+		this.act.onclick = (e) => {
+			const b = e.target.closest("button");
+			if (b && !b.disabled) {
+				this.acts[+b.dataset.i].f();
+				this.draw();
+			}
+		};
+		for (const b of this.moves) {
+			b.onpointerdown = (e) => {
+				e.preventDefault();
+				try {
+					b.setPointerCapture(e.pointerId);
+				} catch {}
+				this.held.set(e.pointerId, [b.dataset.m[0], +b.dataset.m.slice(1)]);
+				this.orders();
+			};
+			b.onpointerup = b.onpointercancel = b.onlostpointercapture = (e) => {
+				this.held.delete(e.pointerId);
+				this.orders();
+			};
+			b.oncontextmenu = (e) => e.preventDefault();
+		}
+		el.addEventListener("click", (e) => this.press(e.target.closest("[data-a]")?.dataset.a));
+		const on = (t, k, f) => {
+			t.addEventListener(k, f);
+			this.undo.push(() => t.removeEventListener(k, f));
+		};
+		on(window, "keydown", (e) => {
+			if (e.target.closest && e.target.closest("input,textarea,select")) return;
+			const k = KEYS[e.code];
+			let o = null;
+			if (k) {
+				let best = -2;
+				for (const p of this.pads) {
+					const [x, y] = this.onScreen(p.k, p.s), d = x * k[0] + y * k[1];
+					if (d > best) {
+						best = d;
+						o = [p.k, p.s];
+					}
+				}
+			}
+			if (e.code === "KeyW" || e.code === "PageUp") o = ["y", 1];
+			if (e.code === "KeyS" || e.code === "PageDown") o = ["y", -1];
+			if (e.code === "KeyH") job.horn();
+			if (e.code === "ShiftLeft") job.slow = true;
+			if (!o) return;
+			e.preventDefault();
+			if (!this.held.has(e.code)) {
+				this.held.set(e.code, o);
+				this.orders();
+			}
+		});
+		on(window, "keyup", (e) => {
+			if (e.code === "ShiftLeft") job.slow = false;
+			if (this.held.delete(e.code)) this.orders();
+		});
+		on(window, "blur", () => {
+			this.held.clear();
+			this.orders();
+		});
+	}
+	press(a) {
+		const j = this.job;
+		if (a === "cam") {
+			this.angle++;
+			this.shot();
+		}
+		if (a === "auto") j.auto();
+		if (a === "horn") j.horn();
+		if (a === "finish") this.finish();
+		if (a === "leave") this.leave();
+		if (a === "close") this.close();
+		if (a === "stop") {
+			j.stop = !j.stop;
+			j.pilot = null;
+			this.stopB.setAttribute("aria-pressed", j.stop);
+		}
+		if (a === "slow") {
+			j.slow = !j.slow;
+			this.slowB.setAttribute("aria-pressed", j.slow);
+		}
+	}
+	orders() {
+		const o = {
+			x: 0,
+			y: 0,
+			z: 0
+		};
+		for (const [k, s] of this.held.values()) o[k] = s;
+		this.job.order = o;
+		for (const b of this.moves) b.classList.toggle("down", o[b.dataset.m[0]] === +b.dataset.m.slice(1));
+		if (this.held.size && this.job.pilot) this.job.pilot = null;
+	}
+	/** The pad follows the camera: a button lies where its movement goes on the screen. */
+	onScreen(k, s) {
+		const x = k === "x" ? s : 0, z = k === "z" ? s : 0, c = Math.cos(view.th), n = Math.sin(view.th);
+		return [x * c - z * n, x * n + z * c];
+	}
+	steps() {
+		const { job, place } = this, n = job.name, out = job.out, f = FIX[job.fix.kind], low = job.goal.kind === "home";
+		const T = {
+			points: ["اختار نقطتين تعليق", "دوس على رقمين فوق الجزء. العلامة الصفرا والسودا هي مركز الاتزان التقريبي: خلّي النقطتين على جنبيها بالتساوي."],
+			hook: ["هات الخطاف فوق الجزء", "سوق الونش لحد ما الخطاف يبقى جوه الدايرة. الدايرة بتخضرّ لما يبقى في مكانه."],
+			free: ["فك " + f[0], f[0] + " " + f[2] + ". الونش مش هيرفع قبل ما تتفك."],
+			slide: ["اسحبه لبره", `فيه حاجة فوقه${job.over ? " (" + job.over + ")" : ""}، فمش هيطلع عدل. شد السلاسل لحد ما الونش يشيل وزنه، وبعدها الفنيين يسحبوه لبره.`],
+			raise: ["ارفع ١٠ سم واقف", "شد السلاسل وارفع شوية صغيرة وسيب الزرار. لو الجزء فضل عدل، كمّل رفع لحد ما يعدي اللي حواليه."],
+			carry: [`امشي بيه لحد ${low ? "مكانه" : place}`, "الزرار اللي حواليه دايرة صفرا هو الاتجاه. كل وقفة مفاجئة بتمرجح الحمل."],
+			lower: [low ? "نزّله في مكانه" : "نزّله على " + place, low ? "استنى لما يبطّل يتمرجح ونزّل بالبطيء. آخر حتة دبابيس التوجيه والفنيين بيظبطوه." : "ظبّط مكانه ونزّل. آخر ٢٠ سم بالبطيء."],
+			slidein: ["دخّله على الجوايط", "سيب الونش شايل وزنه، والفنيين يزقوه لحد ما يقعد مكانه."],
+			fasten: ["اربط " + f[0], "الجزء في مكانه. ثبّته قبل ما تفك السلاسل."],
+			unhook: ["فك السلاسل", "ارخي السلاسل على الآخر (كمّل نزول)، وبعدها فكها."],
+			settle: ["تمام", "الفنيين بيعدلوه في مكانه."],
+			done: ["خلصت", ""]
+		};
+		const list = [
+			"points",
+			"hook",
+			...out && job.fix.n ? ["free"] : [],
+			...out && job.slide ? ["slide"] : [],
+			"raise",
+			"carry",
+			"lower",
+			...!out && job.slide ? ["slidein"] : [],
+			...!out && job.fix.n ? ["fasten"] : [],
+			"unhook"
+		];
+		const k = list.indexOf(job.step);
+		return {
+			t: T[job.step],
+			no: `${out ? "فك" : "تركيب"} ${n} · خطوة ${ar(k < 0 ? list.length : k + 1)} من ${ar(list.length)}`
+		};
+	}
+	note({ kind, more }) {
+		return {
+			on: "السلاسل اتعلّقت.",
+			off: "السلاسل اتفكت.",
+			level: "الحمل متزن. كمّل رفع.",
+			tilt: "الحمل هيميل: النقطتين مش على جنبين مركز الاتزان بالتساوي. نزّله مكانه وغيّر النقط.",
+			test: "المفروض تقف بعد أول ١٠ سم وتتأكد إن الحمل متزن.",
+			bolted: `${FIX[this.job.fix.kind][0]} ${FIX[this.job.fix.kind][2]}! فكها الأول.`,
+			studs: "الجزء لسه على الجوايط. اسحبه لبره الأول، وبعدها ارفع.",
+			drag: "الحمل لسه واقف والسلاسل عليه. ما تمشيش بالونش قبل ما ترفعه.",
+			bump: `الحمل خبط في ${more || "حاجة"}. ارفعه أكتر أو ابعده شوية.`,
+			hard: "نزلت جامد. آخر ٢٠ سم دايماً بالبطيء.",
+			floor: "ده مش مكانه. ارفعه تاني وامشي على الأسهم الصفرا.",
+			person: "الونش وقف: فيه حد قريب من الحمل. دوس «سرينة» واستنى لما يبعد.",
+			hook: "الخطاف هيخبط. ارفعه الأول."
+		}[kind] || "";
+	}
+	fault({ kind, more }) {
+		return {
+			bolted: "رفعت قبل ما تفك التثبيت",
+			drag: "مشيت بالونش والحمل واقف",
+			bump: "خبطت في " + (more || "حاجة"),
+			hard: "نزّلت الحمل بسرعة",
+			tilt: "اخترت نقط تعليق مش متزنة",
+			test: "رفعت على طول من غير ما تختبر الاتزان",
+			person: "حركت الحمل وفيه حد قريب منه"
+		}[kind] || kind;
+	}
+	buttons() {
+		const j = this.job, s = j.step, a = [], B = (label, f, off = false, two = false) => a.push({
+			label,
+			f,
+			off,
+			two
+		}), one = FIX[j.fix.kind][1], n = j.fix.n;
+		if (s === "points") B(j.pair.length < 2 ? `اختار ${j.pair.length ? "نقطة كمان" : "نقطتين"}` : "تمام، علّق هنا", () => j.pointsDone(), j.pair.length < 2);
+		if (s === "hook") {
+			B("علّق السلاسل", () => j.attach(), !j.overHook());
+			B("غيّر النقط", () => j.morePoints(), false, true);
+		}
+		if (s === "free") B(`فك ${one} (${ar(n - j.left)} من ${ar(n)})`, () => j.bolt());
+		if (s === "fasten") B(`اربط ${one} (${ar(j.left)} من ${ar(n)})`, () => j.bolt());
+		if (/slide/.test(s)) B(s === "slide" ? "اسحبوه لبره" : "زقوه لجوه", () => j.push(), !j.canSlide || !!j.pushing);
+		if (s === "unhook") B("فك السلاسل", () => j.unhook(), !j.canUnhook);
+		if (s === "raise" && j.canUnhook) B("فك السلاسل وغيّر النقط", () => j.unhook(), false, true);
+		if (j.crooked) B("رجّعه مكانه وغيّر النقط", () => j.relay());
+		return a;
+	}
+	look() {
+		const { job } = this, { load, lift, goal: g, start: s, field } = job, tall = cam.aspect < .9, close = /points|hook|free|slide|fasten|unhook|settle/.test(job.step) || job.step === "lower" && g.kind === "home", size = Math.max(...load.size), here = lift.com;
+		const span = Math.hypot(g.p[0] - s.p[0], g.p[2] - s.p[2]), along = tall && !close, mid = close || along ? here.slice() : load.com.map((c, i) => c + (g.p[i] + s.p[i]) / 2);
+		if (!close) mid[1] = Math.max(1.3, load.com[1] + job.travel * .4);
+		const far = (close ? Math.max(1.7, size * 2.1) + (job.step === "hook" ? 1.6 : 0) : along ? Math.max(3.4, size * 2.6) : Math.max(size * 2, span * 1.15 + size)) * (tall ? 1.45 : 1);
+		return {
+			mid,
+			far,
+			along,
+			close,
+			seen: (th, ph) => {
+				if (!job.ready) return 1;
+				let bad = 0;
+				for (const [ax, ay] of [
+					[0, 0],
+					[-.35, 0],
+					[.35, 0],
+					[0, .3]
+				]) {
+					const p = [
+						here[0] + ax * load.size[0],
+						here[1] + ay * load.size[1],
+						here[2] + ax * load.size[2]
+					], c = [
+						mid[0] + far * Math.sin(th) * Math.cos(ph),
+						mid[1] + far * Math.sin(ph),
+						mid[2] + far * Math.cos(th) * Math.cos(ph)
+					];
+					for (let k = .06; k < .95; k += .03) {
+						const x = p[0] + (c[0] - p[0]) * k, y = p[1] + (c[1] - p[1]) * k, z = p[2] + (c[2] - p[2]) * k;
+						if (field.above(x, z) > y + .03) {
+							bad++;
+							break;
+						}
+					}
+				}
+				return 1 - bad / 4;
+			}
+		};
+	}
+	shot() {
+		const v = this.look(), g = this.job.goal.p, s = this.job.start.p, side = Math.atan2(g[0] - s[0], g[2] - s[2]), base = this.facing ?? side, list = [];
+		for (const a of [
+			0,
+			.5,
+			-.5,
+			1,
+			-1,
+			1.5,
+			-1.5,
+			2.1,
+			-2.1,
+			3.1
+		]) for (const ph of v.close ? [
+			.45,
+			.75,
+			1.1
+		] : [
+			.35,
+			.6,
+			.9
+		]) list.push([
+			base + a,
+			ph,
+			v.seen(base + a, ph) - Math.abs(a) * .06 - (ph - .35) * .25
+		]);
+		list.sort((p, q) => q[2] - p[2]);
+		const best = [list[0]];
+		for (const c of list) if (best.length < 3 && best.every((b) => Math.abs(Math.atan2(Math.sin(b[0] - c[0]), Math.cos(b[0] - c[0]))) > .8 || Math.abs(b[1] - c[1]) > .4)) best.push(c);
+		const [th, ph] = best[this.angle % best.length];
+		camTo(v.mid[0] * 1e3, v.mid[1] * 1e3, v.mid[2] * 1e3, v.far * 1e3, th, ph, 40);
+	}
+	/** A tap on the picture: a number on the load. */
+	tap(e) {
+		if (this.job.step !== "points") return;
+		const r = cv.getBoundingClientRect(), v = new THREE.Vector3();
+		let best = 46, i = -1;
+		this.rig.eyes.forEach((n, k) => {
+			v.setFromMatrixPosition(n.s.matrixWorld).project(cam);
+			const d = Math.hypot((v.x + 1) / 2 * r.width - (e.clientX - r.left), (1 - v.y) / 2 * r.height - (e.clientY - r.top));
+			if (d < best) {
+				best = d;
+				i = k;
+			}
+		});
+		if (i >= 0) this.job.pick(i);
+	}
+	draw() {
+		const j = this.job, l = j.lift, s = j.step, now = performance.now(), key = s + j.ready;
+		if (this.shown !== key) {
+			this.shown = key;
+			const { t, no } = this.steps();
+			this.no.textContent = no;
+			this.title.textContent = t[0];
+			this.text.textContent = t[1];
+			this.shot();
+		}
+		if (l.hanging && /raise|carry|lower/.test(s)) {
+			if (this.look().along) {
+				const c = l.com;
+				goal.t.x += (c[0] * 1e3 - goal.t.x) * .08;
+				goal.t.z += (c[2] * 1e3 - goal.t.z) * .08;
+			}
+		}
+		this.acts = this.buttons();
+		const k = this.acts.map((b) => b.label + b.off).join("|");
+		if (k !== this.key) {
+			this.key = k;
+			this.act.innerHTML = this.acts.map((b, i) => `<button data-i="${i}" ${b.off ? "disabled" : ""} class="${b.two ? "two" : ""}">${b.label}</button>`).join("");
+		}
+		while (this.said < j.notes.length) {
+			const m = j.notes[this.said++];
+			this.sayE.textContent = this.note(m);
+			this.sayE.className = "say" + (m.bad ? "" : " good");
+			this.sayE.hidden = false;
+			this.sayT = now + (m.bad ? 6500 : 3e3);
+		}
+		if (now > this.sayT) this.sayE.hidden = true;
+		const deg = Math.round(l.slope), cm = Math.round(l.sway * 100), pull = l.tension, h = Math.max(0, j.height), a = j.aimAt(), go = j.toGo(), there = go && !go.x && !go.z, left = go ? [
+			there ? "فوق مكانه بالظبط" : `فاضل ${ar(Math.hypot(go.dx, go.dz).toFixed(2))} م`,
+			false,
+			there
+		] : null, up = s === "raise" && l.hanging ? j.travel - l.off[1] : 0;
+		const load = j.weight ? `على الخطاف ${ar(Math.round(j.weight * pull / 5) * 5)} كجم` : `على الخطاف ${ar(Math.round(pull * 100))}٪ من الوزن`;
+		const html = (l.load ? [
+			...left ? [left] : up > .06 ? [[`فاضل رفع ${ar(up.toFixed(2))} م`]] : [],
+			[load],
+			[`الميل ${ar(deg)}°`, deg >= 5],
+			[`التمرجح ${ar(cm)} سم`, cm > 18],
+			[`الارتفاع ${ar(h.toFixed(2))} م`]
+		] : a ? [left, [`فوق الدايرة بـ ${ar(Math.max(0, l.hook[1] - a[1] + .12).toFixed(2))} م`]] : s === "points" ? [["مركز الاتزان محسوب من شكل الموديل، تقريبي"], [j.weight ? `الوزن ${ar(j.weight)} كجم` : "الوزن: من دليل الخدمة"]] : []).map(([x, bad, good]) => `<span class="${bad ? "bad" : good ? "good" : ""}">${x}</span>`).join("");
+		if (this.html !== html) {
+			this.html = html;
+			this.num.innerHTML = html;
+		}
+		for (const { b, k: ax, s: g } of this.pads) {
+			const [x, y] = this.onScreen(ax, g);
+			b.style.transform = `translate(${(x * 54).toFixed(1)}px,${(y * 54).toFixed(1)}px)`;
+			b.classList.toggle("way", !!go && go[ax] === g);
+		}
+		this.stopB.classList.toggle("on", j.stop);
+		this.stopB.textContent = j.stop ? "شغّل" : "وقف";
+		this.slowB.classList.toggle("on", j.slow);
+		this.hornB.classList.toggle("call", j.near !== null);
+		this.autoB.classList.toggle("on", !!j.pilot);
+		this.el.classList.toggle("quiet", /points|free|fasten|settle|done/.test(s));
+	}
+	/** The result, once the part is where it belongs. */
+	result() {
+		const j = this.job, m = Math.floor(j.t / 60), c = Math.round(j.t % 60), f = j.faults;
+		this.end.hidden = false;
+		this.shown = "end";
+		this.end.innerHTML = `<h2>${f.length ? j.name + (j.out ? " اتفك" : " رجع مكانه") : "شغل نضيف!"}</h2><p>الوقت: ${m ? ar(m) + " دقيقة و" : ""}${ar(c)} ثانية.</p>${f.length ? "<p>حاجات تاخد بالك منها المرة الجاية:</p><ul>" + f.map((x) => `<li>${this.fault(x)}</li>`).join("") + "</ul>" : "<p>ولا غلطة في الأمان.</p>"}<button data-a="close">تمام</button>`;
+		this.end.querySelector("button").focus();
+	}
+	remove() {
+		for (const f of this.undo) f();
+		this.el.remove();
+		document.body.classList.remove("lifting");
+		resize();
+	}
+};
+// src/core/crane/index.js
+var rows = "bay,id,name,fixing,weight_kg,bolts,source\nloader,hood,Hood,bolts,,,\nloader,bucket,Bucket,none,,,the joint pins come out first\nloader,tilt,Tilt cylinder,none,,,the joint pins come out first\nloader,lever,Tilt lever,none,,,the joint pins come out first\nloader,boom,Lift arm,none,,,the joint pins come out first\nloader,cw,Counterweight,bolts,,,\nloader,roof,Cab roof,bolts,,,\nloader,rops,Cab frame (ROPS),bolts,,,\nloader,rad,Radiator,bolts,,,\nloader,muf,Muffler,bolts,,,\nloader,e_head,Cylinder head,bolts,,,\nloader,e_cam,Camshaft,bolts,,,\nloader,e_turbo,Turbocharger,bolts,,,\nloader,e_blk,Cylinder block,bolts,,,\nengines,start,Starting motor,bolts,,,\nengines,turbo,Turbocharger,bolts,,,\nengines,exm,Exhaust manifold,bolts,,,\nengines,inm,Air inlet manifold,bolts,,,\nengines,cover,Valve cover,bolts,,,\nengines,base,Valve cover base,bolts,,,\nengines,rock,Rocker shaft and arms,bolts,,,\nengines,fcov,Front gear cover,bolts,,,\nengines,cam,Camshaft,bolts,,,\nengines,head,Cylinder head,bolts,,,\nengines,pan,Oil pan,bolts,,,\nengines,caps,Main bearing caps,bolts,,,\nengines,fw,Flywheel,bolts,,,\nengines,fwh,Flywheel housing,bolts,,,\nengines,crank,Crankshaft,none,,,held by the bearing caps that come off before it\ndrivetrain,house,Converter housing,none,,,its bolts are a step of their own\ndrivetrain,turb,Turbine,none,,,\ndrivetrain,imp,Impeller,none,,,its bolts are a step of their own\ndrivetrain,car,Carrier,none,,,\ndrivetrain,cov,Clutch housing,none,,,its bolts are a step of their own\ndrivetrain,csA,Planetary case A,none,,,held by the long bolts\ndrivetrain,csB,Planetary case B,none,,,held by the long bolts\ndrivetrain,csC,Planetary case C,none,,,held by the long bolts\ndrivetrain,cs3,Planetary case 3,none,,,held by the long bolts\ndrivetrain,csD,Planetary case D,none,,,held by the long bolts\ndrivetrain,csE,Planetary case E,none,,,held by the long bolts\ndrivetrain,sup,Support housing,none,,,held by the long bolts\nhydraulics,tube,Tilt cylinder tube,vice,,2,the two vices of the bench\n".trim().split(/\r?\n/).slice(1).map((r) => r.split(",")), used = /* @__PURE__ */ new Map(), V = (v) => new THREE.Vector3(v[0] * 1e3, v[1] * 1e3, v[2] * 1e3);
+/** What parts.csv says about a part, or null: then the trainee does not lift it. */
+function facts(bay, id) {
+	const r = PACED && rows.find((q) => q[0] === bay && q[1] === id);
+	if (!r) return null;
+	const [, , , kind, kg, n] = r;
+	return {
+		weight: +kg || null,
+		fix: {
+			kind,
+			n: kind === "none" ? 0 : +n || (kind === "vice" ? 2 : 4)
+		}
+	};
+}
+/** The technicians and the safety officer, for job.people: [x, z, stop, go] in metres. Those of the loader bay are in people/crew.js. */
+var bystanders = () => Object.values(window.techs || {}).filter((t) => t.person && t.pos).map((t) => [
+	t.pos[0] / 1e3,
+	t.pos[1] / 1e3,
+	.3,
+	.7
+]);
+/** The horn outside the loader bay: the trainer steps back from the load, and stands where they stood when the lift is over. */
+function stepsBack(who) {
+	let home = null;
+	return {
+		horn(job) {
+			const { reach, com } = job.load, { off } = job.lift, { x: px, z: pz } = who.st.pos;
+			job.load.half;
+			if (!job.lift.hanging) return;
+			const from = (x, z, [ox, , oz]) => Math.hypot(Math.max(com[0] + ox + reach.x[0] - x, x - com[0] - ox - reach.x[1], 0), Math.max(com[2] + oz + reach.z[0] - z, z - com[2] - oz - reach.z[1], 0));
+			if (from(px, pz, off) > 1.2) return;
+			let best = null;
+			for (let i = 0; i < 16; i++) for (const far of [1.2, 1.8]) {
+				const a = i * Math.PI / 8, dx = Math.cos(a), dz = Math.sin(a);
+				let free = true;
+				for (let s = .3; s <= far + .3; s += .15) if (job.field.above(px + dx * s, pz + dz * s) > .15) free = false;
+				if (!free) continue;
+				const x = px + dx * far, z = pz + dz * far, d = Math.min(from(x, z, off), from(x, z, job.goal.p));
+				if (!best || d > best.d + .05) best = {
+					x,
+					z,
+					d
+				};
+			}
+			if (!best || best.d < .8) return;
+			if (!home) home = [
+				px,
+				pz,
+				who.st.yaw
+			];
+			who.walkTo([[best.x, best.z]], Math.atan2(-(com[2] + off[2] - best.z), com[0] + off[0] - best.x));
+		},
+		home() {
+			if (home) who.place(...home);
+			home = null;
+		}
+	};
+}
+var open$1 = null, shown$1 = null;
+var lifting = () => open$1;
+/** The bay goes, or something else needs the screen: a lift that is not finished is undone. */
+var stopLift = () => {
+	if (open$1) open$1.leave();
+	else if (shown$1) shown$1();
+};
+/**
+* Starts a lift. o: what job.js needs, and
+* bay, id: the line in parts.csv; place: what the target is called; crane.draw(hook, trolley, turn): puts the bay's crane there, in mm; crane.stretch: a rope from a to b
+* moved(off, job): the load moved, metres from its fitted place; holder(): the hand with the guide rope, or null; settle(k, pose): the last bit, after the slings are off
+* finish(): the part is where it goes, exactly as without the trainee; undo(): the part is back where it was; closed(): the screen is gone.
+*/
+function openLift(o) {
+	if (open$1) return null;
+	const f = facts(o.bay, o.id), key = o.bay + " " + o.id;
+	const job = new Job({
+		...o,
+		...f,
+		pair: o.pair || used.get(key)
+	}), rig = new Rig(job, o.groups);
+	let over = false, result = false;
+	const quit = () => {
+		if (over) return false;
+		over = true;
+		open$1 = null;
+		late.craneTap = () => {};
+		rig.end();
+		return true;
+	};
+	const end = () => {
+		if (job.pair.length === 2 && !job.faults.some((q) => q.kind === "tilt")) used.set(key, job.pair.slice());
+		if (!quit()) return;
+		o.finish();
+	};
+	const screen = new Screen({
+		job,
+		rig,
+		place: o.place,
+		finish: () => {
+			end();
+			shut();
+		},
+		leave: () => {
+			if (quit()) o.undo();
+			shut();
+		},
+		close: () => shut()
+	});
+	if (o.facing !== void 0) screen.facing = o.facing;
+	const shut = () => {
+		if (!screen.el.isConnected) return;
+		late.craneTap = shown$1 = null;
+		screen.remove();
+		if (o.closed) o.closed();
+	};
+	if (o.onHorn) job.onHorn = () => o.onHorn(job);
+	const hookTurn = new THREE.Quaternion();
+	const draw = (dt) => {
+		if (over) return;
+		const l = job.lift, h = V(l.hook), top = o.crane.top * 1e3, t = {
+			x: l.trolley.x * 1e3,
+			z: l.trolley.z * 1e3
+		};
+		if (job.step === "settle" && o.settle) o.settle(job.k, rig);
+		else rig.pose();
+		hookTurn.setFromEuler(new THREE.Euler(Math.atan2(h.z - t.z, top - h.y), 0, -Math.atan2(h.x - t.x, top - h.y)));
+		o.crane.draw(h, t, hookTurn);
+		rig.draw(dt, hookTurn, o.holder ? o.holder() : null, o.crane.stretch);
+		screen.draw();
+	};
+	open$1 = {
+		job,
+		rig,
+		screen,
+		key,
+		/** Once in every picture. */
+		step(dt) {
+			if (over) return;
+			job.tick(dt);
+			if (o.moved) o.moved(job.lift.off, job);
+			if (job.done && !result) {
+				result = true;
+				draw(dt);
+				end();
+				screen.result();
+			}
+		},
+		draw,
+		/** The bay closes in the middle of it: the part goes back where it was. */
+		leave() {
+			if (quit()) o.undo();
+			shut();
+		},
+		finish() {
+			end();
+			shut();
+		}
+	};
+	late.craneTap = (e) => screen.tap(e);
+	shown$1 = shut;
+	draw(0);
+	return open$1;
+}
+// src/bays/loader/hand-crane.js
+var TOP$2 = 6060, m$1 = (v) => v.toArray().map((x) => x / 1e3), key = (id) => HOODU.includes(id) ? "hood" : id, LIMITS = {
+	x: [-10.6, 10.6],
+	y: [.4, 5.4],
+	z: [-8.5, 8.5]
+};
+var SLIDE = { cw: [
+	-.35,
+	0,
+	0
+] };
+var inside = /* @__PURE__ */ new Set([
+	"top",
+	"pR",
+	"pL",
+	"dR",
+	"dL",
+	"grl"
+]);
+var walked = false;
+/** Everything in the bay that can be hit, with its name. */
+function around(groups) {
+	const parts = new Set(PARTS.map((q) => q.g)), own = /* @__PURE__ */ new Set([
+		...groups,
+		human,
+		bridge,
+		trolley,
+		hook,
+		cable,
+		cable2,
+		...slings,
+		pendC,
+		pendant,
+		...rails
+	]);
+	return {
+		skip: own,
+		things: [
+			...PARTS.filter((q) => !groups.includes(q.g)).map((q) => ({
+				o: q.g,
+				name: q.n
+			})),
+			{
+				o: loader,
+				name: "اللودر",
+				skip: /* @__PURE__ */ new Set([...own, ...parts])
+			},
+			...scene.children.filter((o) => o !== loader && !own.has(o)).map((o) => ({
+				o,
+				name: "حاجة في الورشة"
+			}))
+		]
+	};
+}
+/** Starts the lift of a part, off or back on. Says on the card why it cannot, as always. */
+function handLift(id) {
+	if (busy() || lifting() || window.walking || view_mode !== "shop" || !facts("loader", key(id))) return null;
+	const out = !st[id].out;
+	let c = null;
+	set_hand((q) => {
+		c = q;
+	});
+	(out ? removePart : refit)(id);
+	set_hand(null);
+	if (!c) return null;
+	set_taken(c);
+	const ids = [c.id, ...c.more], groups = ids.map((i) => P[i].g), { things, skip } = around(groups), ax = P[c.id].ax;
+	const settle = () => {
+		set_taken(null);
+		late.walker = null;
+		hook.rotation.set(0, 0, 0);
+		ids.forEach((i) => setOff(i, c.to));
+		c.done();
+	};
+	const lift = openLift({
+		bay: "loader",
+		id: key(id),
+		name: key(id) === "hood" ? "الكبوت" : P[id].n,
+		place: "مكانه على الأرض",
+		groups,
+		out,
+		things,
+		skip,
+		ceiling: 5.15,
+		from: m$1(c.from),
+		away: m$1(out ? c.to : c.from),
+		slide: SLIDE[c.id] || (ax ? m$1(ax) : null),
+		crane: {
+			top: TOP$2 / 1e3,
+			hook: m$1(crane.pos),
+			limits: LIMITS,
+			drop: .19,
+			stretch,
+			draw(h, t, turn) {
+				bridge.position.x = t.x;
+				trolley.position.set(t.x, 0, t.z);
+				hook.quaternion.copy(turn);
+				const V = (x, y, z) => new THREE.Vector3(x, y, z);
+				for (const [q, d] of [[cable, -70], [cable2, 70]]) stretch(q, V(t.x + d, 6e3, t.z), V(d, 360, 0).applyQuaternion(turn).add(h));
+			}
+		},
+		people: () => [
+			[
+				trainer,
+				.35,
+				.8,
+				1.5
+			],
+			[
+				tech1,
+				late.walker ? 1.2 : .35,
+				late.walker ? 1.9 : .55
+			],
+			[
+				tech2,
+				.35,
+				.55
+			]
+		].map(([q, a, b, c]) => {
+			const [x, z] = pxz(q);
+			return [
+				x / 1e3,
+				z / 1e3,
+				a,
+				b,
+				c
+			];
+		}),
+		moved(off, job) {
+			const v = new THREE.Vector3(...off).multiplyScalar(1e3), h = job.lift.hook;
+			ids.forEach((i) => setOff(i, v));
+			crane.pos.set(h[0] * 1e3, h[1] * 1e3, h[2] * 1e3);
+			crossing(job);
+		},
+		finish() {
+			settle();
+			jobs.push({
+				lift: 1,
+				to: crane.pos.clone().setY(5200),
+				dur: .1,
+				carry: null
+			});
+			set_sel(id);
+			ui();
+		},
+		undo() {
+			settle();
+			(out ? refit : removePart)(id);
+			finishLift();
+			set_sel(id);
+			ui();
+		},
+		closed() {
+			const x = (c.c.x * 2 + c.from.x + c.to.x) / 2, z = (c.c.z * 2 + c.from.z + c.to.z) / 2;
+			camTo(x * .7, 1200, z * .6, cam.aspect < .9 ? 23e3 : 16e3, -.4, .55);
+		}
+	});
+	lift.job.onHorn = () => {
+		const { job } = lift, { com } = job.load, { off } = job.lift;
+		late.walker = null;
+		if (job.lift.hanging) late.stepAside((com[0] + off[0]) * 1e3, (com[2] + off[2]) * 1e3, job.load.half * 1e3);
+	};
+	return lift;
+}
+/** The crane operator has nothing to do now, and walks right into the way. The horn sends them back. */
+function crossing(job) {
+	if (walked || job.step !== "carry" || !job.lift.hanging) return;
+	const { off } = job.lift, g = job.goal.p, c = job.load.com, dx = g[0] - off[0], dz = g[2] - off[2], d = Math.hypot(dx, dz);
+	if (Math.hypot(off[0] - job.start.p[0], off[2] - job.start.p[2]) < .5 || d < 3) return;
+	const reach = job.load.half + 1.6, x = (c[0] + off[0] + dx / d * reach) * 1e3, z = (c[2] + off[2] + dz / d * reach) * 1e3;
+	if (z < 2300) return;
+	walked = true;
+	late.walker = tech1;
+	go(tech1, [[x, z]], faceTo(x, z, (c[0] + off[0]) * 1e3, (c[2] + off[2]) * 1e3));
+}
+if (PACED) {
+	late.canLift = (id) => !!facts("loader", key(id)) && (!inside.has(id) || HOODU.includes(id));
+	late.handLift = handLift;
+}
+{
+	let dt = 0;
+	const step0 = stepCrane, draw0 = drawCrane;
+	set_stepCrane((d) => {
+		step0(d);
+		dt = d;
+		const l = lifting();
+		if (l && taken) l.step(d);
+	});
+	set_drawCrane(() => {
+		draw0();
+		const l = lifting();
+		if (l && taken) l.draw(dt);
+	});
+}
+window.craneLift = {
+	start: handLift,
+	now: lifting
+};
 // src/core/bidi.js
 (function() {
 	const I = "⁦", O = "⁩", re = /[A-Za-z0-9](?:[A-Za-z0-9 \/\-–.,:×+'&·#%°()_]*[A-Za-z0-9%°)])?/g, c = (s, ch) => s.split(ch).length - 1;
@@ -24371,7 +27291,7 @@ function buildTilt(scene) {
 // src/core/air.js
 var CELL = PHONE ? 190 : 120;
 var FAR = 1700;
-var TOP = 4400;
+var TOP$1 = 4400;
 var ROUND = 700;
 var SLICE = PHONE ? 4 : 5;
 var HURRY = 3;
@@ -24419,7 +27339,7 @@ var Air = class {
 		];
 		this.n = [
 			(w + 2 * ROUND) / CELL,
-			TOP / CELL + 2,
+			TOP$1 / CELL + 2,
 			(d + 2 * ROUND) / CELL
 		].map(Math.ceil);
 		const [x, y, z] = this.n, X = this.X = x + 2 * steps + 2, Y = this.Y = y + steps + 1;
@@ -24556,7 +27476,7 @@ var Air = class {
 	*  what a lesson makes see-through: then light falls on the part that the lesson is about. */
 	solids(o, list = []) {
 		if (!o.visible || o.children.some((c) => c.isSkinnedMesh)) return list;
-		const m = o.isMesh && !o.isInstancedMesh && [].concat(o.material)[0];
+		const m = o.isMesh && !o.isInstancedMesh && !o.userData.still && [].concat(o.material)[0];
 		if (m && m.isMeshStandardMaterial && !m.transparent && o.geometry.attributes.position) list.push(o);
 		for (const c of o.children) this.solids(c, list);
 		return list;
@@ -24813,6 +27733,8 @@ defineBay("m1", (scope) => {
 	scene.add(loader);
 	tech1.root.visible = tech2.root.visible = true;
 	scope.onLeave(() => {
+		stopLift();
+		unjoin();
 		tech1.root.visible = tech2.root.visible = false;
 	});
 	return loader;
@@ -30751,14 +33673,15 @@ function technician(scope, key, jobs, assist) {
 					const near = Math.hypot(trainer.st.pos.x * 1e3 - pos[0], trainer.st.pos.z * 1e3 - pos[1]) < 600;
 					let walking = false, want = yaw, hands = null;
 					if (way.length) {
-						const q = way[0], dx = q[0] - pos[0], dz = q[1] - pos[1], d = Math.hypot(dx, dz), stp = 1161.5 * dt;
+						const q = way[0], dx = q[0] - pos[0], dz = q[1] - pos[1], d = Math.hypot(dx, dz), pace = A && A.pace !== void 0 ? A.pace : 1.15, stp = 1010 * pace * dt;
+						person.A.walk.timeScale = Math.max(.35, pace);
 						if (d <= stp) {
 							pos[0] = q[0];
 							pos[1] = q[1];
 							way.shift();
 						} else {
 							want = Math.atan2(dx, dz);
-							walking = !near;
+							walking = !near && pace > .05;
 							if (walking && Math.abs(Math.atan2(Math.sin(want - yaw), Math.cos(want - yaw))) < 1) {
 								pos[0] += dx / d * stp;
 								pos[1] += dz / d * stp;
@@ -30783,7 +33706,7 @@ function technician(scope, key, jobs, assist) {
 					if (!A && way && way.length && j.carry) held = j.carry(pos, yaw);
 					yaw += Math.atan2(Math.sin(want - yaw), Math.cos(want - yaw)) * Math.min(1, dt * 7);
 					person.play(walking ? "walk" : way && way.length ? "idle" : j.anim || "idle");
-					person.A.walk.timeScale = 1.15;
+					if (!way || !way.length) person.A.walk.timeScale = 1.15;
 					person.step(dt);
 					person.root.position.set(pos[0] / 1e3, 0, pos[1] / 1e3);
 					person.root.rotation.y = yaw;
@@ -33127,6 +36050,17 @@ function buildHydraulics(scope) {
 		}
 		const camT = (c) => camTo(...c, cam.aspect < .9 ? 76 : 56);
 		const view = (c) => mode === "test" ? camT(c) : camTo(...c);
+		const loaded = (k) => k >= .18 && k < .86, crane = (from, to, fx) => (k) => {
+			apply(from, to, k, fx);
+			return hook.position;
+		}, hung = (n) => (k) => {
+			TEST[n].f(k);
+			return {
+				x: 0,
+				y: R_.drop * 1600,
+				z: 0
+			};
+		}, rigLift = (n) => n === 0 || n === TEST.length - 1;
 		function go(d) {
 			if (anim) return;
 			const q_ = seqOf(), to = at + d;
@@ -33148,6 +36082,15 @@ function buildHydraulics(scope) {
 				dur: s.fx.hoist ? 8 : s.fx.off ? 2.8 : s.fx.nut ? 2.6 : 1.7,
 				d
 			};
+			if (anim && (anim.test !== void 0 ? rigLift(anim.test) : anim.fx.hoist)) {
+				anim.way = anim.test !== void 0 ? plan(hung(anim.test), anim.dur) : plan(crane(anim.from, anim.to, anim.fx), anim.dur, loaded);
+				anim.t = 0;
+				if (anim.test !== void 0) testSet(anim.test, 0);
+				else apply(anim.from, anim.to, 0, anim.fx);
+			}
+			offerSkip("cyl", anim && anim.way ? () => {
+				if (anim && anim.way) anim.t = 1e6;
+			} : null);
 			if (anim) anim.d = d;
 			ui();
 			view(s.cam);
@@ -33158,8 +36101,20 @@ function buildHydraulics(scope) {
 			const dt = window.FASTDT || Math.min(.05, (now - last) / 1e3 || 0);
 			last = now;
 			if (active && window.walking) close();
-			if (!anim) return;
-			anim.k = Math.min(1, anim.k + dt / anim.dur);
+			if (!anim) {
+				offerSkip("cyl", null);
+				return;
+			}
+			if (anim.hand) {
+				const l = anim.hand;
+				l.step(dt);
+				l.draw(dt);
+				return;
+			}
+			if (anim.way) {
+				anim.t += dt;
+				anim.k = anim.way.k(anim.t);
+			} else anim.k = Math.min(1, anim.k + dt / anim.dur);
 			if (anim.test !== void 0) {
 				testSet(anim.test, anim.k);
 				live();
@@ -33212,7 +36167,7 @@ function buildHydraulics(scope) {
 				"dis",
 				"asm",
 				"test"
-			].map((m) => `<button data-m="${m}" class="${m === mode ? "on" : ""}">${HEAD[m]}</button>`).join("")}</div><p>${HEAD[mode]} سلندر الإمالة 966H (242-4273) · خطوة ${Math.min(i + 1, n)} من ${n}</p>` + (i < n ? `<b>${s.t}</b><p>${s.tip}</p>` : `<b>${D[0]}</b><p>${D[1]}</p>`) + (mode === "test" ? `<p class="v">${reading()}</p>` : "") + `<div class="r">${at >= n && !busy ? `<button class="go" data-a="next">${D[2]}</button>` : `<button class="go" data-a="n" ${busy ? "disabled" : ""}>${at ? "الخطوة اللي بعدها" : "نفّذ الخطوة"}</button>`}<button data-a="b" ${busy || at <= 0 ? "disabled" : ""}>رجّع خطوة</button><button data-a="x">خروج</button></div><small>${mode === "test" ? "قيم الضغط والتهريب توضيحية. حدود القبول من دليل خدمة Caterpillar." : "الترتيب استنتاج هندسي من الرسم، مش إجراء Caterpillar المعتمد. قيم العزم من دليل الخدمة."}</small>`;
+			].map((m) => `<button data-m="${m}" class="${m === mode ? "on" : ""}">${HEAD[m]}</button>`).join("")}</div><p>${HEAD[mode]} سلندر الإمالة 966H (242-4273) · خطوة ${Math.min(i + 1, n)} من ${n}</p>` + (i < n ? `<b>${s.t}</b><p>${s.tip}</p>` : `<b>${D[0]}</b><p>${D[1]}</p>`) + (mode === "test" ? `<p class="v">${reading()}</p>` : "") + `<div class="r">${at >= n && !busy ? `<button class="go" data-a="next">${D[2]}</button>` : `${!busy && hoistStep() ? "<button class=\"go\" data-a=\"h\">شيلها إنت بالونش</button>" : ""}<button class="go" data-a="n" ${busy ? "disabled" : ""}>${at ? "الخطوة اللي بعدها" : "نفّذ الخطوة"}</button>`}<button data-a="b" ${busy || at <= 0 ? "disabled" : ""}>رجّع خطوة</button><button data-a="x">خروج</button></div><small>${mode === "test" ? "قيم الضغط والتهريب توضيحية. حدود القبول من دليل خدمة Caterpillar." : "الترتيب استنتاج هندسي من الرسم، مش إجراء Caterpillar المعتمد. قيم العزم من دليل الخدمة."}</small>`;
 			box.querySelectorAll("button").forEach((b) => b.onclick = () => {
 				if (b.dataset.m) {
 					if (b.dataset.m !== mode) open(b.dataset.m);
@@ -33220,11 +36175,106 @@ function buildHydraulics(scope) {
 				}
 				({
 					n: () => go(1),
+					h: hand,
 					b: () => go(-1),
 					x: exit,
 					next: () => open(D[3])
 				})[b.dataset.a]();
 			});
+		}
+		const hoistStep = () => {
+			const s = mode === "test" ? null : seqOf()[at];
+			return s && s.fx.hoist && facts("hydraulics", "tube") ? s : null;
+		};
+		function hand() {
+			const s = hoistStep();
+			if (anim || !s) return null;
+			const o = O[3], a = states[s.from].parts[3].p, b = states[s.to].parts[3].p, fwd = Math.abs(a.z - Z) < Math.abs(b.z - Z), home = fwd ? a : b, off = a.clone().sub(home).divideScalar(1e3).toArray(), way = (fwd ? b : a).clone().sub(home).divideScalar(1e3).toArray();
+			apply(s.from, s.to, 0, {});
+			const own = /* @__PURE__ */ new Set([
+				o,
+				BRG,
+				hook,
+				trainer.root.parent
+			]), done = (ok) => {
+				hook.quaternion.identity();
+				cable.quaternion.identity();
+				cable.position.x = cable.position.z = 0;
+				setHook(BR.park, false);
+				const st = ok ? s.to : s.from;
+				if (ok) at++;
+				apply(st, st, 1, {});
+				anim = null;
+				ui();
+			};
+			const aside = stepsBack(trainer), m = (v) => [
+				v.x / 1e3,
+				v.y / 1e3,
+				v.z / 1e3
+			], l = openLift({
+				onHorn: (job) => aside.horn(job),
+				bay: "hydraulics",
+				id: "tube",
+				name: "أنبوبة السلندر",
+				place: "الحامل الأصفر",
+				groups: [o],
+				out: fwd,
+				from: off,
+				away: way,
+				slide: null,
+				skip: own,
+				ceiling: 4.4,
+				things: [{
+					o: root,
+					name: "المعدات"
+				}, ...scene.children.filter((q) => q !== root && !own.has(q)).map((q) => ({
+					o: q,
+					name: "حاجة في الورشة"
+				}))],
+				crane: {
+					top: (BR.y - 100) / 1e3,
+					hook: m(hook.position),
+					limits: {
+						x: [-34.5, -22.4],
+						y: [.9, 4.4],
+						z: [-24.2, -9.6]
+					},
+					drop: -.06,
+					stretch,
+					draw(h, t, q) {
+						bridge.position.x = t.x;
+						trol.position.z = t.z;
+						hook.position.copy(h);
+						hook.quaternion.copy(q);
+						slings.visible = false;
+						stretch(cable, V(0, BR.y - 100, 0), V(h.x - t.x, h.y + 400, h.z - t.z));
+					}
+				},
+				people: () => [[
+					trainer.st.pos.x,
+					trainer.st.pos.z,
+					.3,
+					.75,
+					1.5
+				], ...bystanders()],
+				moved(v, job) {
+					vises.forEach((q, i) => {
+						q.chain.visible = fwd ? job.left > i : !job.left ? false : job.left > i;
+					});
+				},
+				finish: () => done(true),
+				undo: () => done(false),
+				closed: () => {
+					aside.home();
+					if (active) view((at ? seqOf()[at - 1] : s).cam);
+				}
+			});
+			if (l) anim = {
+				hand: l,
+				d: 1,
+				fx: s.fx
+			};
+			return l;
 		}
 		function setMode(m) {
 			mode = m;
@@ -33268,6 +36318,8 @@ function buildHydraulics(scope) {
 			walkAPI.start();
 		}
 		function close() {
+			stopLift();
+			offerSkip("cyl", null);
 			active = false;
 			box.hidden = true;
 			document.body.classList.remove("cylon");
@@ -33310,6 +36362,7 @@ function buildHydraulics(scope) {
 			open,
 			close,
 			go,
+			hand,
 			active: () => active,
 			mode: () => mode,
 			get N() {
@@ -33351,13 +36404,13 @@ function buildHydraulics(scope) {
 			const a = states[s.from], b = states[s.to], fx = s.fx || {}, main = partsMoved(a, b)[0] || fx.off && fx.off[0];
 			const live = () => main ? O[main].position : V(s.cam[0], 1150, -20450);
 			const onTbl = (st) => main && st.parts[main].p.z > -19200;
-			const j = {
-				dur: fx.hoist ? 8 : fx.off || fx.nut ? 3.2 : 2.4,
+			const tick = (k) => {
+				showRig(false);
+				apply(s.from, s.to, k, fx);
+			}, j = fx.hoist ? liftJob({ anim: "idle" }, 8, tick, () => hook.position, loaded) : {
+				dur: fx.off || fx.nut ? 3.2 : 2.4,
 				anim: "idle",
-				tick: (k) => {
-					showRig(false);
-					apply(s.from, s.to, k, fx);
-				}
+				tick
 			};
 			if (fx.hoist) Object.assign(j, {
 				at: [-26700, -19100],
@@ -33397,6 +36450,21 @@ function buildHydraulics(scope) {
 			}
 			return j;
 		}
+		const rigJob = (t, n) => {
+			const tick = (k) => {
+				showRig(true);
+				testSet(n, k);
+			};
+			if (!rigLift(n)) return {
+				dur: t.dur,
+				tick
+			};
+			return liftJob({}, t.dur, tick, () => ({
+				x: 0,
+				y: R_.drop * 1600,
+				z: 0
+			}));
+		};
 		const cylJobs = () => {
 			const L = DIS_SEQ.map(cylJob);
 			const seat = [V(-27250, 1e3, -17350), V(-26900, 1e3, -17350)];
@@ -33414,20 +36482,15 @@ function buildHydraulics(scope) {
 				}
 			});
 			L.push(...ASM_SEQ.map(cylJob));
-			TEST.forEach((t, n) => L.push({
+			TEST.forEach((t, n) => L.push(Object.assign(rigJob(t, n), {
 				at: n === 0 || n === TEST.length - 1 ? [-34500, -19e3] : [-35100, -19330],
 				face: () => ({
 					x: n === 0 || n === TEST.length - 1 ? -38200 : -35100,
 					z: -20400
 				}),
-				dur: t.dur,
 				anim: "idle",
-				hands: n === 0 || n === TEST.length - 1 ? null : () => [V(-35380, 900, -19920), V(-34880, 900, -19920)],
-				tick: (k) => {
-					showRig(true);
-					testSet(n, k);
-				}
-			}));
+				hands: n === 0 || n === TEST.length - 1 ? null : () => [V(-35380, 900, -19920), V(-34880, 900, -19920)]
+			})));
 			L.push({
 				at: [-34500, -19e3],
 				face: () => ({
@@ -33648,6 +36711,7 @@ function buildHydraulics(scope) {
 			pumpBench: PUMP
 		});
 		scope.onLeave(() => {
+			offerSkip("cyl", null);
 			if (active) close();
 			kept$2 = {
 				mode,
@@ -34214,6 +37278,148 @@ function buildHydraulics(scope) {
 	target(null);
 	return root;
 }
+// src/core/crane/stand.js
+var m = (v) => v.toArray().map((x) => x / 1e3), TOP = 3.39;
+/**
+* S: the stand; n: the step; fwd: off the stand, or back on. root: the bay. S.riders(n): other groups that ride on the part.
+* end(done): the lift is over, and whether the part went where it goes. closed(): the screen is gone.
+*/
+function standLift({ bay, S, n, fwd, root, end, closed }) {
+	const id = S.STEPS[n].id, p = S.P[id];
+	if (!facts(bay, id)) return null;
+	const box = () => {
+		p.g.updateWorldMatrix(true, true);
+		return new THREE.Box3().setFromObject(p.g);
+	};
+	S.apply(n, 1);
+	const flat = box().min.y, slot = p.cur.clone(), lie = p.g.quaternion.clone();
+	S.apply(n, 0);
+	const fit = box().min.y, home = p.cur.clone(), turn = p.g.quaternion.clone();
+	const riders = S.riders ? S.riders(n) : [], away = [
+		(slot.x - home.x) / 1e3,
+		(flat - fit) / 1e3,
+		(slot.z - home.z) / 1e3
+	], off = p.off && p.off.clone().applyQuaternion(turn).multiplyScalar(.3), groups = [p.g, ...riders];
+	if (!fwd) {
+		const d = new THREE.Vector3(...away).multiplyScalar(1e3);
+		groups.forEach((g) => g.position.add(d));
+		p.cur = home.clone().add(d);
+	}
+	const own = /* @__PURE__ */ new Set([
+		...groups,
+		S.crane.girder,
+		S.crane.trol,
+		S.crane.chain,
+		S.hook
+	]), others = Object.values(S.P).filter((q) => q !== p && !groups.includes(q.g)), parts = /* @__PURE__ */ new Set([...own, ...others.map((q) => q.g)]), xs = [home.x, slot.x], zs = [S.cz - S.side * 300, S.front + S.side * (S.depth + 100)].map((z) => z / 1e3).sort((a, b) => a - b);
+	scene.children.filter((o) => o.userData.people || o === trainer.root.parent).forEach((o) => own.add(o));
+	S.hand = { back: 0 };
+	const aside = stepsBack(trainer);
+	const clear = () => {
+		S.hand = null;
+		S.crane.chain.quaternion.identity();
+		S.hook.quaternion.identity();
+	};
+	let from = null;
+	return openLift({
+		bay,
+		id,
+		name: p.name,
+		place: "مكانه على الترابيزة",
+		groups,
+		out: fwd,
+		from: fwd ? [
+			0,
+			0,
+			0
+		] : away,
+		away,
+		skip: own,
+		ceiling: 3.2,
+		things: [
+			...others.map((q) => ({
+				o: q.g,
+				name: q.name
+			})),
+			{
+				o: root,
+				name: "الحامل",
+				skip: parts
+			},
+			...scene.children.filter((o) => o !== root && !own.has(o)).map((o) => ({
+				o,
+				name: "حاجة في الورشة"
+			}))
+		],
+		slide: off && Math.abs(off.y) < .2 ? m(off.multiplyScalar(1e3)) : null,
+		facing: S.side > 0 ? Math.PI + .3 : -.3,
+		crane: {
+			top: TOP,
+			hook: m(S.hook.position),
+			limits: {
+				x: [Math.min(...xs) / 1e3 - 2, Math.max(...xs) / 1e3 + 2],
+				y: [1, 3.22],
+				z: zs
+			},
+			drop: .18,
+			stretch,
+			draw(h, t, q) {
+				S.hookAt(h);
+				S.crane.girder.position.x = S.crane.trol.position.x = t.x;
+				S.crane.trol.position.z = t.z;
+				S.hook.quaternion.copy(q);
+				stretch(S.crane.chain, new THREE.Vector3(t.x, TOP * 1e3, t.z), h);
+			}
+		},
+		people: () => {
+			const a = pxz(trainer);
+			return [[
+				a[0] / 1e3,
+				a[1] / 1e3,
+				.3,
+				.75,
+				1.5
+			], ...bystanders()];
+		},
+		onHorn(job) {
+			aside.horn(job);
+			const t = (window.techs || {})[S.hand.who], x = (job.load.com[0] + job.lift.off[0]) * 1e3, z = (job.load.com[2] + job.lift.off[2]) * 1e3;
+			if (t && t.pos && Math.hypot(t.pos[0] - x, t.pos[1] - z) < job.load.half * 1e3 + 1300) S.hand.back += t.pos[0] < x ? -1500 : 1500;
+		},
+		moved(o) {
+			p.cur = home.clone().add(new THREE.Vector3(...o).multiplyScalar(1e3));
+		},
+		settle(k) {
+			from = from || {
+				c: p.g.position.clone().add(p.c.clone().applyQuaternion(p.g.quaternion)),
+				q: p.g.quaternion.clone()
+			};
+			const e = k * k * (3 - 2 * k), to = fwd ? slot : home, q = from.q.clone().slerp(fwd ? lie : turn, e), c = from.c.clone().lerp(to, e);
+			c.y += Math.sin(Math.PI * k) * (from.q.angleTo(fwd ? lie : turn) > .1 ? 120 : 0);
+			S.place(p, c, q);
+			riders.forEach((g) => {
+				g.position.copy(p.g.position);
+				g.quaternion.copy(q);
+			});
+		},
+		finish() {
+			clear();
+			S.apply(n, .5);
+			S.apply(n, fwd ? 1 : 0);
+			end(true);
+		},
+		undo() {
+			clear();
+			S.apply(n, .5);
+			S.apply(n, fwd ? 0 : 1);
+			end(false);
+		},
+		closed() {
+			aside.home();
+			if (closed) closed();
+		}
+	});
+}
 // src/bays/engines/bay.js
 var kept$1 = null;
 function buildEngines(scope) {
@@ -34770,7 +37976,17 @@ function buildEngines(scope) {
 			} else hookAt(park);
 		}
 		apply(0, 0);
+		const riders = (n) => STEPS[n].id === "head" ? [P.valv.g] : [];
 		Object.assign(S, {
+			crane: {
+				girder,
+				trol,
+				chain
+			},
+			riders,
+			hook,
+			hookAt,
+			park,
 			FX,
 			P,
 			STEPS,
@@ -34879,6 +38095,20 @@ function buildEngines(scope) {
 					});
 					return;
 				}
+				if (p.heavy) {
+					const up = liftJob({
+						...eng,
+						anim: "idle",
+						hands: reach
+					}, 6, (k) => S.apply(n, asm ? .45 * (1 - k) : .45 * k), () => p.cur), across = liftJob({
+						...tbl,
+						anim: "idle",
+						hands: null,
+						carry: null
+					}, 6, (k) => S.apply(n, asm ? 1 - .55 * k : .45 + .55 * k), () => p.cur);
+					L.push(...asm ? [across, up] : [up, across]);
+					return;
+				}
 				if (!asm) {
 					L.push({
 						...eng,
@@ -34967,7 +38197,7 @@ function buildEngines(scope) {
 		else body = `<b>${mode === "dis" ? "فك: " : "ركّب: "}${p.name}</b><small>${p.en}</small><p>${p.info}</p>${p.heavy ? "<p class=\"w\">سلامة: جزء تقيل. " + (mode === "dis" ? "علّقه على الونش قبل آخر مسمار" : "سيبه متعلق على الونش لحد ما يقعد مكانه وتربط أول مسامير") + "، ومتقفش تحته.</p>" : ""}`;
 		ui.innerHTML = `<div class="r"><button data-m="dis" class="${mode === "dis" ? "on" : ""}">فك</button><button data-m="asm" class="${mode === "asm" ? "on" : ""}">تجميع</button></div>
  <small>محرك التدريب Cat C11 · خطوة ${Math.min(N, mode === "dis" ? at + 1 : N - at + 1)} من ${N}</small>${body}
- <div class="r"><button class="go" data-a="next" ${end || anim ? "disabled" : ""}>نفّذ الخطوة</button><button data-a="back" ${anim || (mode === "dis" ? at <= 0 : at >= N) ? "disabled" : ""}>رجّع خطوة</button><button data-a="exit">خروج</button></div>
+ <div class="r">${!end && p && facts("engines", q.id) ? `<button class="go" data-a="hand" ${anim ? "disabled" : ""}>${mode === "dis" ? "فكه إنت بالونش" : "ركّبه إنت بالونش"}</button>` : ""}<button class="go" data-a="next" ${end || anim ? "disabled" : ""}>نفّذ الخطوة</button><button data-a="back" ${anim || (mode === "dis" ? at <= 0 : at >= N) ? "disabled" : ""}>رجّع خطوة</button><button data-a="exit">خروج</button></div>
  <small>الترتيب مبني على علاقات الأجزاء في الرسم، مش إجراء Caterpillar المعتمد. قيم العزم من دليل الخدمة.</small>`;
 		ui.querySelectorAll("button").forEach((b) => b.onclick = () => {
 			const m = b.dataset.m, a = b.dataset.a;
@@ -34978,8 +38208,39 @@ function buildEngines(scope) {
 				train.apply(at, 0);
 				draw();
 			} else if (a === "exit") close();
+			else if (a === "hand") hand();
 			else step(a === "next" ? 1 : -1);
 		});
+	}
+	function hand() {
+		if (anim) return null;
+		const fwd = mode === "dis", n = fwd ? at : at - 1;
+		if (n < 0 || n >= N) return null;
+		const l = standLift({
+			bay: "engines",
+			S: train,
+			n,
+			fwd,
+			root,
+			end: (done) => {
+				if (done) at += fwd ? 1 : -1;
+				train.apply(at, 0);
+				anim = null;
+				draw();
+			},
+			closed: () => {
+				if (open) view();
+			}
+		});
+		if (l) {
+			anim = {
+				n,
+				fwd,
+				hand: l
+			};
+			draw();
+		} else train.apply(at, 0);
+		return l;
 	}
 	function step(d) {
 		if (anim) return;
@@ -34990,8 +38251,12 @@ function buildEngines(scope) {
 			n,
 			fwd,
 			t: 0,
-			dur: q.rot !== void 0 ? 3 : q.id === "valv" ? 7 : train.P[q.id].heavy ? 4.5 : 3
+			dur: q.rot !== void 0 ? 3 : q.id === "valv" ? 7 : 3
 		};
+		if (q.id && train.P[q.id].heavy) anim.lift = new StandLift(train, (k) => train.apply(n, fwd ? k : 1 - k), () => train.P[q.id].cur, 4.5);
+		offerSkip("eng", anim.lift ? () => {
+			if (anim && anim.lift) anim.t = 1e6;
+		} : null);
 		draw();
 	}
 	function start() {
@@ -35011,8 +38276,11 @@ function buildEngines(scope) {
 		view();
 	}
 	function quit() {
+		stopLift();
 		open = false;
+		if (anim && anim.lift) train.apply(at, 0);
 		anim = null;
+		offerSkip("eng", null);
 		ui.hidden = true;
 		document.body.classList.remove("engon");
 		trainer.st.hand = [null, null];
@@ -35053,10 +38321,23 @@ function buildEngines(scope) {
 		engines.step && engines.step(dt);
 	})(0);
 	engines.step = (dt) => {
-		if (!anim) return;
+		if (!anim) {
+			offerSkip("eng", null);
+			return;
+		}
+		if (anim.hand) {
+			const l = anim.hand;
+			l.step(dt);
+			l.draw(dt);
+			return;
+		}
 		anim.t += dt;
-		const k = c01(anim.t / anim.dur);
-		train.apply(anim.n, anim.fwd ? k : 1 - k);
+		let k;
+		if (anim.lift) k = anim.lift.step(anim.t) ? 1 : 0;
+		else {
+			k = c01(anim.t / anim.dur);
+			train.apply(anim.n, anim.fwd ? k : 1 - k);
+		}
 		const q = train.STEPS[anim.n], p = q.id && train.P[q.id];
 		trainer.st.hand = p && !p.heavy && k < .3 ? [V(p.cur.x + 120, Math.min(1600, p.cur.y), p.cur.z), V(p.cur.x - 120, Math.min(1600, p.cur.y), p.cur.z)] : [null, null];
 		if (k >= 1) {
@@ -35071,6 +38352,13 @@ function buildEngines(scope) {
 		start,
 		close,
 		step,
+		hand,
+		jump: (n) => {
+			anim = null;
+			at = n;
+			train.apply(at, 0);
+			draw();
+		},
 		active: () => open,
 		at: () => at,
 		N,
@@ -35083,11 +38371,11 @@ function buildEngines(scope) {
 		}
 	} });
 	scope.path((a, b) => {
-		const S = bench, inBay = (q) => q[0] > -39e3 && q[0] < -25e3 && q[1] > -8300 && q[1] < -600;
-		if (!inBay(a) || !inBay(b)) return null;
+		const inBay = (q) => q[0] > -39e3 && q[0] < -25e3 && q[1] > -8300 && q[1] < -600, flip = (q) => [q[0], -q[1]], own = PACED && inBay(flip(a)) && inBay(flip(b)), S = own ? train : bench;
+		if (!own && (!inBay(a) || !inBay(b))) return null;
 		const d = (q) => q[1] - S.cz;
 		if (d(a) * d(b) < 0 && Math.min(a[0], b[0]) < S.X + 1450 && Math.max(a[0], b[0]) > S.X - 1450) {
-			const x = S.X + ((a[0] + b[0]) / 2 > S.X ? 1800 : -1800);
+			const x = S.X + (own || (a[0] + b[0]) / 2 > S.X ? 1800 : -1800);
 			return [
 				[x, a[1]],
 				[x, b[1]],
@@ -35096,7 +38384,7 @@ function buildEngines(scope) {
 		}
 		return [b];
 	});
-	technician(scope, "eng", jobs(bench), () => open ? {
+	technician(scope, "eng", jobs(bench), () => open ? PACED && anim && (anim.lift || anim.hand) ? walkWith(techs.eng, train, train.P[train.STEPS[anim.n].id], anim.fwd, .45, .82, 1900, 1e3) : {
 		at: [train.X + 450, train.cz - 1150],
 		face: () => ({
 			x: train.X,
@@ -35532,8 +38820,17 @@ function buildDrivetrain(scope) {
 		}
 		apply(0, 0);
 		Object.assign(S, {
+			crane: {
+				girder,
+				trol,
+				chain
+			},
+			hook,
+			hookAt,
+			park,
 			P,
 			STEPS,
+			rest: () => P[STEPS[STEPS.length - 1].id].cur,
 			apply,
 			place,
 			front,
@@ -35597,13 +38894,11 @@ function buildDrivetrain(scope) {
 					})
 				};
 				if (q.rot !== void 0) {
-					L.push({
+					L.push(liftJob({
 						...st,
-						dur: 9,
 						anim: "idle",
-						hands: () => [Y(S.X + 200, 1100, S.cz + sd * 200), Y(S.X - 200, 1100, S.cz + sd * 200)],
-						tick: (k) => S.apply(n, asm ? 1 - k : k)
-					});
+						hands: () => [Y(S.X + 200, 1100, S.cz + sd * 200), Y(S.X - 200, 1100, S.cz + sd * 200)]
+					}, 9, (k) => S.apply(n, asm ? 1 - k : k), S.rest));
 					return;
 				}
 				const p = S.P[q.id], tbl = {
@@ -35624,6 +38919,21 @@ function buildDrivetrain(scope) {
 					const w = Math.min(190, p.fx / 2 + 20), a = Math.cos(yaw), b = -Math.sin(yaw);
 					return [Y(h.x + a * w, h.y, h.z + b * w), Y(h.x - a * w, h.y, h.z - b * w)];
 				};
+				if (p.heavy) {
+					const up = liftJob({
+						...st,
+						anim: "idle",
+						hands: reach,
+						carry: null
+					}, 5, (k) => S.apply(n, asm ? .35 * (1 - k) : .35 * k), () => p.cur), across = liftJob({
+						...tbl,
+						anim: "idle",
+						hands: null,
+						carry: null
+					}, 6, (k) => S.apply(n, asm ? 1 - .65 * k : .35 + .65 * k), () => p.cur);
+					L.push(...asm ? [across, up] : [up, across]);
+					return;
+				}
 				if (!asm) {
 					L.push({
 						...st,
@@ -35702,7 +39012,7 @@ function buildDrivetrain(scope) {
 		else body = `<b>${mode === "dis" ? "فك: " : "ركّب: "}${p.name}</b><small>${p.en}</small><p>${p.info}</p>${p.heavy ? "<p class=\"w\">سلامة: جزء تقيل. " + (mode === "dis" ? "علّقه على الونش قبل ما تحرره" : "سيبه متعلق على الونش لحد ما يقعد مكانه") + "، ومتقفش تحته.</p>" : ""}`;
 		ui.innerHTML = `<div class="r"><button data-m="dis" class="${mode === "dis" ? "on" : ""}">فك</button><button data-m="asm" class="${mode === "asm" ? "on" : ""}">تجميع</button></div>
  <small>${cur.cfg.name} · خطوة ${Math.min(N, mode === "dis" ? at + 1 : N - at + 1)} من ${N}</small>${body}
- <div class="r"><button class="go" data-a="next" ${end || anim ? "disabled" : ""}>نفّذ الخطوة</button><button data-a="back" ${anim || (mode === "dis" ? at <= 0 : at >= N) ? "disabled" : ""}>رجّع خطوة</button><button data-a="exit">خروج</button></div>
+ <div class="r">${!end && p && facts("drivetrain", q.id) ? `<button class="go" data-a="hand" ${anim ? "disabled" : ""}>${mode === "dis" ? "فكه إنت بالونش" : "ركّبه إنت بالونش"}</button>` : ""}<button class="go" data-a="next" ${end || anim ? "disabled" : ""}>نفّذ الخطوة</button><button data-a="back" ${anim || (mode === "dis" ? at <= 0 : at >= N) ? "disabled" : ""}>رجّع خطوة</button><button data-a="exit">خروج</button></div>
  <small>الترتيب مبني على علاقات الأجزاء في الرسم، مش إجراء Caterpillar المعتمد. قيم العزم والخلوصات من دليل الخدمة.</small>`;
 		ui.querySelectorAll("button").forEach((b) => b.onclick = () => {
 			const m = b.dataset.m, a = b.dataset.a;
@@ -35713,8 +39023,39 @@ function buildDrivetrain(scope) {
 				cur.apply(at, 0);
 				draw();
 			} else if (a === "exit") close();
+			else if (a === "hand") hand();
 			else step(a === "next" ? 1 : -1);
 		});
+	}
+	function hand() {
+		if (anim) return null;
+		const S = cur, fwd = mode === "dis", n = fwd ? at : at - 1;
+		if (n < 0 || n >= N) return null;
+		const l = standLift({
+			bay: "drivetrain",
+			S,
+			n,
+			fwd,
+			root,
+			end: (done) => {
+				if (done) at += fwd ? 1 : -1;
+				S.apply(at, 0);
+				anim = null;
+				draw();
+			},
+			closed: () => {
+				if (open) view();
+			}
+		});
+		if (l) {
+			anim = {
+				n,
+				fwd,
+				hand: l
+			};
+			draw();
+		} else S.apply(at, 0);
+		return l;
 	}
 	function step(d) {
 		if (anim) return;
@@ -35725,8 +39066,23 @@ function buildDrivetrain(scope) {
 			n,
 			fwd,
 			t: 0,
-			dur: q.rot !== void 0 ? 4 : cur.P[q.id].heavy ? 4.5 : 3
+			dur: 3
 		};
+		const S = cur, run = (k) => S.apply(n, fwd ? k : 1 - k);
+		if (q.rot !== void 0) {
+			const w = plan((k) => {
+				run(k);
+				return S.rest();
+			}, 4);
+			run(0);
+			anim.lift = { step: (t) => {
+				run(w.k(t));
+				return t >= w.dur;
+			} };
+		} else if (S.P[q.id].heavy) anim.lift = new StandLift(S, run, () => S.P[q.id].cur, 4.5);
+		offerSkip("pt", anim.lift ? () => {
+			if (anim && anim.lift) anim.t = 1e6;
+		} : null);
 		draw();
 	}
 	function start(st) {
@@ -35748,8 +39104,11 @@ function buildDrivetrain(scope) {
 		view();
 	}
 	function quit() {
+		stopLift();
 		open = false;
+		if (anim && anim.lift) cur.apply(at, 0);
 		anim = null;
+		offerSkip("pt", null);
 		ui.hidden = true;
 		document.body.classList.remove("gbon");
 		trainer.st.hand = [null, null];
@@ -35796,10 +39155,23 @@ function buildDrivetrain(scope) {
 		gbx.step && gbx.step(dt);
 	})(0);
 	gbx.step = (dt) => {
-		if (!anim) return;
+		if (!anim) {
+			offerSkip("pt", null);
+			return;
+		}
+		if (anim.hand) {
+			const l = anim.hand;
+			l.step(dt);
+			l.draw(dt);
+			return;
+		}
 		anim.t += dt;
-		const k = c01(anim.t / anim.dur);
-		cur.apply(anim.n, anim.fwd ? k : 1 - k);
+		let k;
+		if (anim.lift) k = anim.lift.step(anim.t) ? 1 : 0;
+		else {
+			k = c01(anim.t / anim.dur);
+			cur.apply(anim.n, anim.fwd ? k : 1 - k);
+		}
 		const q = cur.STEPS[anim.n], p = q.id && cur.P[q.id];
 		trainer.st.hand = p && !p.heavy && k < .25 ? [V(p.cur.x + 120, Math.min(1600, p.cur.y), p.cur.z), V(p.cur.x - 120, Math.min(1600, p.cur.y), p.cur.z)] : [null, null];
 		if (k >= 1) {
@@ -35814,6 +39186,13 @@ function buildDrivetrain(scope) {
 		start,
 		close,
 		step,
+		hand,
+		jump: (n) => {
+			anim = null;
+			at = n;
+			cur.apply(at, 0);
+			draw();
+		},
 		active: () => open,
 		at: () => at,
 		N: () => N,
@@ -35828,6 +39207,16 @@ function buildDrivetrain(scope) {
 	};
 	scope.expose({ gbxUI });
 	scope.path((a, b) => {
+		const S = gbxUI.cur(), d = (q) => (q[1] - S.cz) * S.side, near = (q) => Math.abs(q[0] - S.X) < 7500 && Math.abs(q[1] - S.cz) < 4500;
+		if (!PACED || !open || !near(a) || !near(b) || d(a) * d(b) >= 0) return null;
+		const x = S.X + 1300;
+		return [
+			[x, a[1]],
+			[x, b[1]],
+			b
+		];
+	});
+	scope.path((a, b) => {
 		const S = bench, inBay = (q) => q[0] > -39e3 && q[0] < -25e3 && q[1] > 8700 && q[1] < 16400;
 		if (!inBay(a) || !inBay(b)) return null;
 		const d = (q) => q[1] - S.cz;
@@ -35841,7 +39230,7 @@ function buildDrivetrain(scope) {
 		}
 		return [b];
 	});
-	technician(scope, "pt", jobs(bench), () => open ? {
+	technician(scope, "pt", jobs(bench), () => open ? PACED && anim && (anim.hand || anim.lift instanceof StandLift) ? walkWith(techs.pt, cur, cur.P[cur.STEPS[anim.n].id], anim.fwd, .35, .75, 1300, 600) : {
 		at: [gbxUI.cur().X + 700, gbxUI.cur().cz - 750],
 		face: () => ({
 			x: gbxUI.cur().X,
