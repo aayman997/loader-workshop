@@ -1,0 +1,16 @@
+{
+ "version": "d8aa5c56ea84",
+ "files": {
+  "assets/index-CDqC83M0.js": "9f6ad0ecf9570d0cdf0034e24652207eaf92a0b1022a280651396cf3d26418bc",
+  "assets/index-DxdkjLB9.css": "f71e3ae932346382eeaf5b1924ec884ff2242f916e70dfea6155c85f98f2b8e6",
+  "icon-180.png": "07a7021f5b0c78a07cf5052de62a0e4f845f71086d644f802a4dddc166734342",
+  "icon-192.png": "ce92062f7efb0e7d539d49cc41a4d931defe2dd805fd328f16ab03df8773b11f",
+  "icon-512.png": "f52e3389d8c1be558bec14ff25ddbdc56af6cf056beaeec3d7ac136ff5517f25",
+  "index.html": "1e5058d6150f7dec9623f6ed3cd6fd616f710e43c3e9474dac6eb673c5406d10",
+  "manifest.webmanifest": "4209f2036b9ea1f480e8c72abf6b5de0b33a29feb25dffd30f7d408d8b9ceb64",
+  "offline.js": "0f286d77e2a55abfd885687dfb744ce3e16dee2d77215f33ef3fbd0099eee3cd",
+  "vendor/GLTFLoader.js": "5c15967ba830918a9caea6338712c994c354bccd4edc4569bde411c3ec06a3e6",
+  "vendor/SkeletonUtils.js": "cc2e2e1a3183ab55169d185565f86f43f80c6dfafe73610d991e741ea990ac1a",
+  "vendor/three.r128.min.js": "9274bbcec8d96168626c732b5d31c775aa8cfb7eaa0599bec0c175908a2c1ce2"
+ }
+}
