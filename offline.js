@@ -8,11 +8,14 @@ if ('serviceWorker' in navigator && location.hostname !== 'localhost') {
   };
   const start = async () => {
     const before = !!navigator.serviceWorker.controller;
-    const reg = await navigator.serviceWorker.register('./sw.js');
+    // Reads the version that is online and registers it under its own address. The browser's own check for a new worker,
+    // and update(), wait for a quiet moment that never comes: the workshop draws all the time.
+    const online = /VERSION = '(\w+)'/.exec(await (await fetch('./sw.js', { cache: 'no-store' })).text());
+    const reg = await navigator.serviceWorker.register('./sw.js?v=' + online[1]);
     const watch = worker => worker && worker.addEventListener('statechange', () => {
       if (worker.state === 'activated') say(before ? 'نزلت نسخة جديدة من الورشة، وهتظهر المرة الجاية' : 'الورشة اتحفظت على جهازك، وتقدر تفتحها من غير إنترنت');
     });
     watch(reg.installing); reg.addEventListener('updatefound', () => watch(reg.installing));
   };
-  const timer = setInterval(() => { if (!document.getElementById('boot')) { clearInterval(timer); start().catch(e => console.warn('Not saved for offline use:', e)); } }, 500);
+  const timer = setInterval(() => { if (!document.getElementById('boot')) { clearInterval(timer); start().catch(e => console.info('No new version was saved. Without internet that is normal.', e)); } }, 500);
 }
