@@ -157,6 +157,187 @@ if (PHONE) {
 		}
 	};
 }
+// src/core/look.js
+var DAYS = 30;
+var refused = () => {
+	try {
+		return Date.now() - localStorage.getItem("look-refused") < DAYS * 864e5;
+	} catch {
+		return false;
+	}
+};
+/** False when the page should look as it did before: for the tests, and for a device that cannot run the shader (see checkLook). */
+var LOOK = !window.OLD_LOOK && location.hash !== "#plain" && !refused();
+/** Noise that repeats without a seam: r large patches, g fine grain, b streaks, a spots. */
+function makeNoise() {
+	const N = 256, out = new Uint8Array(N * N * 4);
+	const hash = (x, y, s) => {
+		let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(s, 0x4bf19f61);
+		h = Math.imul(h ^ h >>> 13, 0x4bf19f61);
+		return ((h ^ h >>> 16) >>> 0) / 4294967296;
+	};
+	const layer = (o, fx, fy, seed, n) => {
+		let all = 0;
+		const sum = new Float32Array(N * N);
+		for (let k = 0, w = .5; k < n; k++, w *= .55) {
+			const X = fx << k, Y = fy << k, grid = new Float32Array(X * Y);
+			all += w;
+			for (let j = 0; j < Y; j++) for (let i = 0; i < X; i++) grid[j * X + i] = hash(i, j, seed + k);
+			for (let y = 0, p = 0; y < N; y++) {
+				const v = y / N * Y, j = Math.floor(v), b = (v - j) ** 2 * (3 - 2 * (v - j)), r = j % Y * X, q = (j + 1) % Y * X;
+				for (let x = 0; x < N; x++, p++) {
+					const u = x / N * X, i = Math.floor(u), a = (u - i) ** 2 * (3 - 2 * (u - i)), e = (i + 1) % X;
+					sum[p] += w * ((grid[r + i] * (1 - a) + grid[r + e] * a) * (1 - b) + (grid[q + i] * (1 - a) + grid[q + e] * a) * b);
+				}
+			}
+		}
+		for (let p = 0; p < sum.length; p++) out[p * 4 + o] = sum[p] / all * 255;
+	};
+	layer(0, 4, 4, 1, 5);
+	layer(1, 32, 32, 9, 3);
+	layer(2, 3, 64, 21, 3);
+	layer(3, 12, 12, 33, 2);
+	const t = new THREE.DataTexture(out, N, N, THREE.RGBAFormat);
+	t.wrapS = t.wrapT = THREE.RepeatWrapping;
+	t.minFilter = THREE.LinearMipmapLinearFilter;
+	t.magFilter = THREE.LinearFilter;
+	t.generateMipmaps = true;
+	t.anisotropy = 4;
+	t.needsUpdate = true;
+	return t;
+}
+/** The place that sees all of the hall: used outside a bay and until the bay's own picture is ready. */
+var openAir = LOOK && new THREE.DataTexture3D(new Uint8Array([255]), 1, 1, 1);
+if (LOOK) {
+	openAir.format = THREE.RedFormat;
+	openAir.unpackAlignment = 1;
+	openAir.needsUpdate = true;
+}
+/** Values that all materials share. air.js fills in lookAir, lookMin and lookSize. */
+var shared = LOOK && {
+	lookNoise: { value: makeNoise() },
+	lookAir: { value: openAir },
+	lookMin: { value: new THREE.Vector3(1e6, 0, 0) },
+	lookSize: { value: new THREE.Vector3(1, 1, 1) }
+};
+var given = Symbol("shader"), FLOOR = -1;
+/** A material's own shader change, if it has one. */
+var ownShader = (m) => LOOK ? m[given] : Object.prototype.hasOwnProperty.call(m, "onBeforeCompile");
+/** Makes everything under root look used: 1 for a machine that works in dirt, 0 for clean. Pictures, glass and special surfaces stay as they are. */
+function wear(root, amount) {
+	if (LOOK) root.traverse((o) => {
+		for (const m of [].concat(o.material || [])) if (m.isMeshStandardMaterial && !m.map && !m.transparent && !ownShader(m)) m.userData.wear = amount;
+	});
+}
+/** Machine yellow. In the stronger light the old paint looked like lemon where it is in the shade, so it is mixed a little warmer. */
+var machineYellow = (hex) => LOOK ? Math.round((hex >> 16) * .955) << 16 | Math.round((hex >> 8 & 255) * .848) << 8 | hex & 255 : hex;
+/** Marks a floor: sealed concrete that shines where nobody walks. */
+function isFloor(mesh) {
+	if (LOOK) {
+		mesh.material.userData.wear = FLOOR;
+		mesh.material.envMapIntensity *= .88;
+	}
+	return mesh;
+}
+if (LOOK) {
+	const s = THREE.ShaderLib.physical, put = (code, after, more) => {
+		if (!code.includes(after)) throw new Error("The shader of three.js has no " + after);
+		return code.replace(after, after + more);
+	};
+	s.vertexShader = put(put(s.vertexShader, "#include <common>", "\nvarying vec3 lookW, lookN, lookP, lookO;"), "#include <project_vertex>", `
+  { vec4 w = vec4(transformed, 1.); vec3 n = objectNormal;
+  #ifdef USE_INSTANCING
+    w = instanceMatrix * w; n = mat3(instanceMatrix) * n;
+  #endif
+  // lookP is the place on the piece itself, in mm, so the wear moves with the piece.
+  lookP = w.xyz * vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), length(modelMatrix[2].xyz)); lookO = n; lookW = (modelMatrix * w).xyz; lookN = mat3(modelMatrix) * n; }`);
+	let f = put(s.fragmentShader, "#include <common>", `
+uniform float lookWear; uniform vec3 lookMin, lookSize; uniform sampler2D lookNoise; varying vec3 lookW, lookN, lookP, lookO;
+#if __VERSION__ >= 300
+uniform highp sampler3D lookAir;
+#endif
+vec4 lookTex(float size) { vec3 a = abs(lookO), p = lookP / size; return texture2D(lookNoise, a.y >= a.x && a.y >= a.z ? p.xz : a.x >= a.z ? p.zy : p.xy); }
+// How much of the hall this place sees, from 0 to 1.
+float lookOpen() {
+#if __VERSION__ >= 300
+  vec3 p = lookW + normalize(lookN) * 130. - lookMin, e = min(p, lookSize - p); float inside = smoothstep(0., 300., min(e.x, min(e.y, e.z)));
+  return inside <= 0. ? 1. : mix(1., texture(lookAir, p / lookSize).r, inside);
+#else
+  return 1.;
+#endif
+}
+vec3 lookCurve(vec3 x) { return (x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14); }`);
+	f = put(f, "#include <metalnessmap_fragment>", `
+  float lookAO = lookOpen(), lookUsed = lookWear;
+  {
+    vec3 c = diffuseColor.rgb; float top = max(c.r, max(c.g, c.b));
+  #ifndef USE_SKINNING
+    c *= .76 + .24 * top; // the lamps are stronger now, so plain colours are a little deeper
+  #endif
+  #if !defined(USE_MAP) && !defined(USE_SKINNING)
+    if (lookUsed > 0. && diffuseColor.a > .98) {
+      vec4 a = lookTex(1700.), b = lookTex(330.); float up = normalize(lookN).y, low = 1. - smoothstep(100., 1900., lookW.y);
+      float dust = clamp(max(up, 0.) * .55 * a.r + low * (.25 + .75 * a.r) * .6, 0., .8) * smoothstep(.25, .75, b.r * .5 + a.g * .5 + .12), rough = roughnessFactor; vec3 w = c;
+      if (metalnessFactor > .35) { // bare steel, cast iron
+        rough = clamp(rough + (b.r - .5) * .35 + (b.b - .5) * .15, .12, 1.); w *= .78 + .3 * a.r; dust *= .7;
+      } else if (top < .2) { // rubber, hoses, black parts
+        w = diffuseColor.rgb * (.95 + .5 * b.r) + .011; rough = clamp(rough * (.8 + .4 * b.r), .35, 1.);
+      } else { // paint: rubbed bright in streaks, chipped to the primer low down
+        float rub = smoothstep(.60, .74, b.b * .55 + b.a * .45), chip = smoothstep(.70, .725, b.a * .42 + b.g * .30 + a.g * .28) * (.35 + .65 * low);
+        w *= .86 + .24 * a.r; w = mix(w, w * .72 + .03, rub * .5); w = mix(w, vec3(.075, .06, .05), chip * .85);
+        rough = mix(clamp(.30 + .34 * b.r + .12 * b.b, .25, .9), .75, chip); dust *= .8;
+      }
+      w = mix(w, vec3(.235, .175, .115) * (.75 + .5 * b.g), dust); rough = mix(rough, .95, dust);
+      c = mix(c, w, lookUsed); roughnessFactor = mix(roughnessFactor, rough, lookUsed); metalnessFactor *= 1. - dust * .8 * lookUsed;
+    }
+  #endif
+    if (lookUsed < -.5) {
+      vec4 a = texture2D(lookNoise, lookW.xz / 5200.), b = texture2D(lookNoise, lookW.zx / 900.);
+      roughnessFactor = clamp(.30 + .55 * smoothstep(.3, .7, a.r * .7 + b.r * .3), .28, .9); c *= .76 + .18 * a.r + .09 * b.g;
+    }
+    diffuseColor.rgb = c;
+  }`);
+	f = put(f, "#include <aomap_fragment>", `
+  { float o = .12 + .88 * lookAO; reflectedLight.indirectDiffuse *= o * 1.15; reflectedLight.indirectSpecular *= min(1., o * 1.15) * 1.1; reflectedLight.directDiffuse *= mix(.8, 1., lookAO); }`);
+	s.fragmentShader = put(f, "#include <tonemapping_fragment>", `
+  { vec3 x = gl_FragColor.rgb * .98; float m = max(x.r, max(x.g, x.b)) + 1e-4; gl_FragColor.rgb = clamp(mix(lookCurve(x), x * (lookCurve(vec3(m)).r / m), .5), 0., 1.); }`);
+	const P = THREE.MeshStandardMaterial.prototype;
+	Object.defineProperty(P, "onBeforeCompile", {
+		configurable: true,
+		set(f) {
+			Object.defineProperty(this, given, {
+				value: f,
+				writable: true,
+				configurable: true
+			});
+		},
+		get() {
+			const f = this[given];
+			return function(shader, renderer) {
+				if (f) f.call(this, shader, renderer);
+				const m = this;
+				Object.assign(shader.uniforms, shared, { lookWear: { get value() {
+					return m.userData.wear || 0;
+				} } });
+			};
+		}
+	});
+	P.customProgramCacheKey = function() {
+		const f = this[given];
+		return "look" + (f ? f.toString() : "");
+	};
+}
+/** Some graphics driver may refuse the shader. Then the page opens once more without it, instead of showing black machines. */
+function checkLook(renderer) {
+	const gl = renderer.getContext();
+	if (!LOOK || gl.isContextLost() || renderer.info.programs.every((p) => gl.getProgramParameter(p.program, gl.LINK_STATUS))) return;
+	console.warn("The new look does not run here. Opening the page with the old one.");
+	try {
+		localStorage.setItem("look-refused", Date.now());
+	} catch {}
+	location.hash = "plain";
+	location.reload();
+}
 // src/core/scope.js
 window.walkExtra = [];
 window.PATHS = [];
@@ -237,6 +418,42 @@ function makeScope() {
 		}
 	};
 }
+// src/core/hall-light.js
+/** Draws the hall once and gives the picture for scene.environment. */
+function hallLight(renderer) {
+	const s = new THREE.Scene(), box = (w, h, d, x, y, z, c, k) => {
+		const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({
+			color: new THREE.Color(c).multiplyScalar(k),
+			side: THREE.DoubleSide
+		}));
+		m.position.set(x, y, z);
+		s.add(m);
+	};
+	box(44, 16, 34, 0, 5, 0, 6054246, .55);
+	box(43.8, .2, 33.8, 0, -2.6, 0, 7038557, .5);
+	box(43.8, 3, 33.6, 0, -1, 0, 3032152, .35);
+	for (const x of [
+		-15,
+		-7.5,
+		0,
+		7.5,
+		15
+	]) for (const z of [
+		-9,
+		0,
+		9
+	]) box(5.2, .15, .7, x, 11.4, z, 0xfff4e2, 17);
+	for (const z of [-16.6, 16.6]) for (let x = -18; x <= 18; x += 6) box(4.4, 2.2, .1, x, 8, z, 0xd9ecff, 3.2);
+	const p = new THREE.PMREMGenerator(renderer), t = p.fromScene(s, .012).texture;
+	p.dispose();
+	s.traverse((o) => {
+		if (o.isMesh) {
+			o.geometry.dispose();
+			o.material.dispose();
+		}
+	});
+	return t;
+}
 // src/core/scene.js
 var $ = (s) => document.querySelector(s), E = Math.PI;
 var renderer = new THREE.WebGLRenderer({
@@ -248,7 +465,8 @@ var renderer = new THREE.WebGLRenderer({
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.outputEncoding = THREE.sRGBEncoding;
 var scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(22, 1, 100, 12e4);
-(function() {
+if (LOOK) scene.environment = hallLight(renderer);
+else (function() {
 	const c = document.createElement("canvas");
 	c.width = 512;
 	c.height = 256;
@@ -301,10 +519,14 @@ var YEL$1 = M(0xeaab00, .25, .45), YEL2 = M(0xd59a02, .25, .55), BLK = M(1513498
 [YEL$1, YEL2].forEach((m) => {
 	m.envMapIntensity = .85;
 });
-YEL$1.color.setHex(0xefb000);
-YEL2.color.setHex(0xe09e00);
+YEL$1.color.setHex(machineYellow(0xefb000));
+YEL2.color.setHex(machineYellow(0xe09e00));
 BLK.envMapIntensity = .4;
-var EDGE = new THREE.LineBasicMaterial({
+var EDGE = new THREE.LineBasicMaterial(LOOK ? {
+	color: 0xffe2a0,
+	transparent: true,
+	opacity: .16
+} : {
 	color: 4863744,
 	transparent: true,
 	opacity: .55
@@ -12670,7 +12892,7 @@ function LIFTBENCH() {
 		side: THREE.DoubleSide
 	});
 	const MAT = {
-		paint: () => M(0xe5a800, .25, .42),
+		paint: () => M(machineYellow(0xe5a800), .25, .42),
 		chrome: () => M(0xf1f4f7, 1, .1),
 		steel: () => M(0x9aa1a8, .9, .36),
 		dark: () => M(6120298, .85, .42),
@@ -13590,6 +13812,51 @@ function LIFTBENCH() {
 	};
 	return api;
 }
+// src/core/concrete.js
+var seed = 966;
+var rnd = () => {
+	seed = seed + 0x6d2b79f5 | 0;
+	let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+	t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+	return ((t ^ t >>> 14) >>> 0) / 4294967296;
+};
+var blot = (g, x, y, r, stops) => {
+	const q = g.createRadialGradient(x, y, 0, x, y, r);
+	stops.forEach(([at, c]) => q.addColorStop(at, c));
+	g.fillStyle = q;
+	g.fillRect(x - r, y - r, r * 2, r * 2);
+};
+/** Goes under the painted lines. px: dots of the picture for each metre of the floor. */
+function aged(g, W, H, px) {
+	for (let i = 0; i < W * H / 6e3; i++) {
+		const dark = rnd() < .5;
+		blot(g, rnd() * W, rnd() * H, (.3 + rnd() * 2) * px, [[0, dark ? "rgba(60,56,50,.11)" : "rgba(196,190,178,.10)"], [1, dark ? "rgba(60,56,50,0)" : "rgba(196,190,178,0)"]]);
+	}
+	for (let i = 0; i < 30; i++) blot(g, rnd() * W, rnd() * H, (.06 + rnd() * .36) * px, [
+		[0, "rgba(26,22,18,.42)"],
+		[.7, "rgba(30,26,20,.22)"],
+		[1, "rgba(30,26,20,0)"]
+	]);
+	g.strokeStyle = "rgba(52,48,44,.4)";
+	for (let i = 0; i < 16; i++) {
+		let x = rnd() * W, y = rnd() * H, a = rnd() * 6.3;
+		g.lineWidth = .8 + rnd();
+		g.beginPath();
+		g.moveTo(x, y);
+		for (let k = 0; k < 26; k++) {
+			a += (rnd() - .5) * .9;
+			x += Math.cos(a) * px * .1;
+			y += Math.sin(a) * px * .1;
+			g.lineTo(x, y);
+		}
+		g.stroke();
+	}
+}
+/** Goes over the painted lines: specks where the paint has come off. */
+function rubbed(g, W, H) {
+	g.fillStyle = "rgba(141,138,131,.6)";
+	for (let i = 0; i < W * H / 260; i++) g.fillRect(rnd() * W, rnd() * H, 1 + rnd() * 4, 1 + rnd() * 2);
+}
 // src/bays/loader/shop.js
 var shop = new THREE.Group();
 loader.add(shop);
@@ -13650,6 +13917,7 @@ function canvasTex(w, h, fn, rx = 1, ry = 1, full = false) {
 			g.lineTo(W, pz(z));
 			g.stroke();
 		}
+		if (LOOK) aged(g, W, H, W / 22);
 		g.strokeStyle = "#e8b400";
 		g.lineWidth = 13;
 		g.strokeRect(px(-5e3), pz(-2400), px(6e3) - px(-5e3), pz(2400) - pz(-2400));
@@ -13666,6 +13934,7 @@ function canvasTex(w, h, fn, rx = 1, ry = 1, full = false) {
 		g.fillText("منطقة وضع الأجزاء", px(0), pz(7900));
 		g.fillText("منطقة اللودر", px(0), pz(2750));
 		g.restore();
+		if (LOOK) rubbed(g, W, H);
 	});
 	const f = sm(new THREE.PlaneGeometry(22e3, 17e3), new THREE.MeshStandardMaterial({
 		map: tex,
@@ -13674,7 +13943,7 @@ function canvasTex(w, h, fn, rx = 1, ry = 1, full = false) {
 	}), 0, -12, 0, scene);
 	f.rotation.x = -Math.PI / 2;
 	f.receiveShadow = true;
-	hallFloor = f;
+	hallFloor = isFloor(f);
 }
 var wallTex = canvasTex(512, 512, (g) => {
 	g.fillStyle = "#cfccc2";
@@ -15464,7 +15733,8 @@ function finishOf(m) {
 		c.b,
 		m.roughness,
 		m.metalness,
-		m.envMapIntensity
+		m.envMapIntensity,
+		m.userData.wear || 0
 	].join();
 	let n = numbers.get(key);
 	if (n === void 0) {
@@ -15476,7 +15746,11 @@ function finishOf(m) {
 			c.b,
 			m.roughness
 		], n * 4);
-		data.set([m.metalness, m.envMapIntensity], (MAX + n) * 4);
+		data.set([
+			m.metalness,
+			m.envMapIntensity,
+			m.userData.wear || 0
+		], (MAX + n) * 4);
 		table.needsUpdate = true;
 	}
 	return n;
@@ -15484,8 +15758,8 @@ function finishOf(m) {
 var SHINE = THREE.ShaderChunk.envmap_physical_pars_fragment.replace(/\* envMapIntensity/g, "* envMapIntensity * vFinB.y");
 function readFinish(shader) {
 	shader.uniforms.finishes = { value: table };
-	shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nattribute float finish; uniform highp sampler2D finishes; varying vec4 vFinA; varying vec3 vFinB;").replace("#include <begin_vertex>", "#include <begin_vertex>\nfloat finX = (mod(finish, 256.) + .5) / 256.; vFinA = texture2D(finishes, vec2(finX, .25)); vFinB = vec3(texture2D(finishes, vec2(finX, .75)).xy, finish < 256. ? 1. : floor(finish / 256.) / 100.);");
-	shader.fragmentShader = shader.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec4 vFinA; varying vec3 vFinB;").replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor *= vec4(vFinA.rgb, vFinB.z);").replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor *= vFinA.a;").replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor *= vFinB.x;").replace("#include <envmap_physical_pars_fragment>", SHINE);
+	shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nattribute float finish; uniform highp sampler2D finishes; varying vec4 vFinA, vFinB;").replace("#include <begin_vertex>", "#include <begin_vertex>\nfloat finX = (mod(finish, 256.) + .5) / 256.; vFinA = texture2D(finishes, vec2(finX, .25)); vFinB = vec4(texture2D(finishes, vec2(finX, .75)).xyz, finish < 256. ? 1. : floor(finish / 256.) / 100.);");
+	shader.fragmentShader = shader.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec4 vFinA, vFinB;").replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor *= vec4(vFinA.rgb, vFinB.w);").replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor *= vFinA.a;").replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor *= vFinB.x;").replace("#include <envmap_physical_pars_fragment>", SHINE).replace("lookUsed = lookWear", "lookUsed = vFinB.z");
 }
 /** A material whose finish comes from the table. A class, because a clone (see-through makes them) must read the table too. */
 var PackedMaterial = class extends THREE.MeshStandardMaterial {
@@ -15503,7 +15777,7 @@ var PackedMaterial = class extends THREE.MeshStandardMaterial {
 */
 var usual = new THREE.MeshStandardMaterial(), TABLE = /^(uuid|name|version|userData|color|roughness|metalness|envMapIntensity|side|bumpMap|bumpScale|roughnessMap)$/;
 function kindOf(m) {
-	if (Array.isArray(m) || m.type !== usual.type || m instanceof PackedMaterial) return null;
+	if (Array.isArray(m) || m.type !== usual.type || m instanceof PackedMaterial || LOOK && ownShader(m)) return null;
 	for (const k in m) {
 		if (TABLE.test(k) || m[k] === usual[k]) continue;
 		if (!m[k] || !usual[k] || typeof m[k] !== "object" || JSON.stringify(m[k]) !== JSON.stringify(usual[k])) return null;
@@ -17264,7 +17538,7 @@ kitG.traverse((m) => {
 // src/bays/loader/light.js
 var LINGER = 1500;
 var FORGET = 2e4;
-var SLICE = 6;
+var SLICE$1 = 6;
 var NEAR = 250;
 /** Everything in the loader that moves by itself. Something new that moves inside a part must be added here. */
 function movers() {
@@ -17387,7 +17661,7 @@ function lighten() {
 		do {
 			step = work.next();
 			if (step.done) work = null;
-		} while (work && step.value !== "rest" && performance.now() - t < SLICE);
+		} while (work && step.value !== "rest" && performance.now() - t < SLICE$1);
 		setTimeout(() => requestAnimationFrame(some), step.value === "rest" ? 120 : 0);
 	})();
 }
@@ -22046,7 +22320,7 @@ function buildPump(scene) {
 		side: THREE.DoubleSide
 	});
 	const MAT = {
-		paint: () => M(0xe5a800, .25, .42),
+		paint: () => M(machineYellow(0xe5a800), .25, .42),
 		chrome: () => M(0xf1f4f7, 1, .1),
 		steel: () => M(0x9aa1a8, .9, .36),
 		dark: () => M(6120298, .85, .42),
@@ -23429,7 +23703,7 @@ function buildTilt(scene) {
 		side: THREE.DoubleSide
 	});
 	const MAT = {
-		paint: () => M(0xe5a800, .25, .42),
+		paint: () => M(machineYellow(0xe5a800), .25, .42),
 		chrome: () => M(0xf1f4f7, 1, .1),
 		steel: () => M(0x9aa1a8, .9, .36),
 		dark: () => M(6120298, .85, .42),
@@ -24094,6 +24368,368 @@ function buildTilt(scene) {
 		list
 	};
 }
+// src/core/air.js
+var CELL = PHONE ? 190 : 120;
+var FAR = 1700;
+var TOP = 4400;
+var ROUND = 700;
+var SLICE = PHONE ? 4 : 5;
+var HURRY = 3;
+var LOOKS = 300;
+var STILL = 40;
+var AWAY = 600;
+var RESTLESS = 12;
+var RAYS = [[
+	0,
+	1,
+	0,
+	1.6
+]];
+for (let q = 0; q < 6; q++) {
+	const w = q * Math.PI / 3;
+	RAYS.push([
+		Math.cos(w) * .7,
+		.71,
+		Math.sin(w) * .7,
+		1.2
+	]);
+}
+for (let q = 0; q < 6; q++) {
+	const w = (q + .5) * Math.PI / 3;
+	RAYS.push([
+		Math.cos(w) * .98,
+		.18,
+		Math.sin(w) * .98,
+		.7
+	]);
+}
+var steps = Math.round(FAR / CELL), centre = new THREE.Vector3();
+var now = null;
+var Air = class {
+	/** root: the bay. middle: { cx, cz }, w, d: the bay's place and size in mm. */
+	constructor(root, { cx, cz }, w, d) {
+		this.root = root;
+		this.job = null;
+		this.items = /* @__PURE__ */ new Map();
+		this.turn = 0;
+		this.min = [
+			cx - w / 2 - ROUND,
+			-2 * CELL,
+			cz - d / 2 - ROUND
+		];
+		this.n = [
+			(w + 2 * ROUND) / CELL,
+			TOP / CELL + 2,
+			(d + 2 * ROUND) / CELL
+		].map(Math.ceil);
+		const [x, y, z] = this.n, X = this.X = x + 2 * steps + 2, Y = this.Y = y + steps + 1;
+		this.size = X * Y * (z + 2 * steps + 2);
+		this.solid = new Uint16Array(this.size);
+		this.stamp = new Uint16Array(this.size);
+		this.first = steps + 1 + X * Y * (steps + 1);
+		for (let k = 0; k < z; k++) for (let j = 0; j < 2; j++) this.solid.fill(1, this.first + X * (j + Y * k), this.first + X * (j + Y * k) + x);
+		this.goal = new Uint8Array(x * y * z).fill(255);
+		this.shown = new Uint8Array(x * y * z).fill(255);
+		this.rays = RAYS.map(([a, b, c, k]) => ({
+			k,
+			at: Int32Array.from({ length: steps }, (_, s) => Math.round(a * (s + 1)) + X * (Math.round(b * (s + 1)) + Y * Math.round(c * (s + 1))))
+		}));
+		this.sum = RAYS.reduce((t, r) => t + r[3], 0);
+		this.worth = Float32Array.from({ length: steps + 1 }, (_, s) => (s / steps) ** .8);
+		const t = this.picture = new THREE.DataTexture3D(this.shown, x, y, z);
+		t.format = THREE.RedFormat;
+		t.minFilter = t.magFilter = THREE.LinearFilter;
+		t.unpackAlignment = 1;
+		t.needsUpdate = true;
+	}
+	/** Points the shader here. */
+	show() {
+		shared.lookAir.value = this.picture;
+		shared.lookMin.value.fromArray(this.min);
+		shared.lookSize.value.fromArray(this.n).multiplyScalar(CELL);
+	}
+	/** The cells that a mesh fills. */
+	cells(o) {
+		const g = o.geometry, p = g.attributes.position, d = p.data || p, a = d.array, step = p.data ? d.stride : p.itemSize, off = p.offset || 0, I = g.index && g.index.array, e = o.matrixWorld.elements, count = p.count;
+		if (this.turn === 65535) {
+			this.stamp.fill(0);
+			this.turn = 0;
+		}
+		const [mx, my, mz] = this.min, [nx, ny, nz] = this.n, out = [], id = ++this.turn, { stamp, first, X, Y } = this, at = [
+			[
+				0,
+				0,
+				0
+			],
+			[
+				0,
+				0,
+				0
+			],
+			[
+				0,
+				0,
+				0
+			]
+		];
+		const mark = (x, y, z) => {
+			x = Math.floor(x);
+			y = Math.floor(y);
+			z = Math.floor(z);
+			if (x < 0 || y < 0 || z < 0 || x >= nx || y >= ny || z >= nz) return;
+			const c = first + x + X * (y + Y * z);
+			if (stamp[c] !== id) {
+				stamp[c] = id;
+				out.push(c);
+			}
+		};
+		const place = (i, q) => {
+			const x = a[i], y = a[i + 1], z = a[i + 2];
+			q[0] = (e[0] * x + e[4] * y + e[8] * z + e[12] - mx) / CELL;
+			q[1] = (e[1] * x + e[5] * y + e[9] * z + e[13] - my) / CELL;
+			q[2] = (e[2] * x + e[6] * y + e[10] * z + e[14] - mz) / CELL;
+			return q;
+		};
+		for (let i = 0, skip = count > 2e4 ? 5 : count > 4e3 ? 3 : 1, q = at[0]; i < count; i += skip) {
+			place(i * step + off, q);
+			mark(q[0], q[1], q[2]);
+		}
+		const big = (.9 * CELL) ** 2 / (e[0] * e[0] + e[1] * e[1] + e[2] * e[2]), long = (i, j) => (a[i] - a[j]) ** 2 + (a[i + 1] - a[j + 1]) ** 2 + (a[i + 2] - a[j + 2]) ** 2;
+		for (let t = 0, N = I ? I.length : count; t < N; t += 3) {
+			let u = (I ? I[t] : t) * step + off, v = (I ? I[t + 1] : t + 1) * step + off, w = (I ? I[t + 2] : t + 2) * step + off, l = long(u, v);
+			const m = long(v, w), n = long(u, w);
+			if (m > l && m >= n) [u, v, w, l] = [
+				v,
+				w,
+				u,
+				m
+			];
+			else if (n > l) [u, v, w, l] = [
+				u,
+				w,
+				v,
+				n
+			];
+			if (l < big || l > big * 16e4) continue;
+			const [A, B, C] = at;
+			place(u, A);
+			place(v, B);
+			place(w, C);
+			if ([
+				nx,
+				ny,
+				nz
+			].some((n, k) => Math.max(A[k], B[k], C[k]) < 0 || Math.min(A[k], B[k], C[k]) > n)) continue;
+			const long2 = (B[0] - A[0]) ** 2 + (B[1] - A[1]) ** 2 + (B[2] - A[2]) ** 2, s = ((C[0] - A[0]) * (B[0] - A[0]) + (C[1] - A[1]) * (B[1] - A[1]) + (C[2] - A[2]) * (B[2] - A[2])) / long2;
+			const width = Math.hypot(C[0] - A[0] - s * (B[0] - A[0]), C[1] - A[1] - s * (B[1] - A[1]), C[2] - A[2] - s * (B[2] - A[2])), rows = Math.max(1, Math.ceil(width * 1.1));
+			for (let j = 0; j <= rows; j++) {
+				const h = j / rows, count = Math.max(1, Math.ceil(Math.sqrt(long2) * (1 - h) * 1.1));
+				for (let i = 0; i <= count; i++) {
+					const f = i / count * (1 - h), r = 1 - f - h;
+					mark(A[0] * r + B[0] * f + C[0] * h, A[1] * r + B[1] * f + C[1] * h, A[2] * r + B[2] * f + C[2] * h);
+				}
+			}
+		}
+		return out;
+	}
+	/** For each column of a region: the highest solid cell that a look from there can meet. Above it everything is open. */
+	tops(x0, x1, z0, z1) {
+		const { X, Y, first, solid, n: [, ny] } = this, W = x1 - x0 + 2 * steps, D = z1 - z0 + 2 * steps, top = new Uint8Array(W * D), wide = new Uint8Array(W * D);
+		for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) {
+			const c = first + x + x0 - steps + X * Y * (z + z0 - steps);
+			let y = ny - 1;
+			while (y > 0 && !solid[c + X * y]) y--;
+			top[x + W * z] = y;
+		}
+		for (let z = 0; z < D; z++) for (let x = steps; x < W - steps; x++) {
+			let m = 0;
+			for (let i = -steps; i <= steps; i++) m = Math.max(m, top[x + i + W * z]);
+			wide[x + W * z] = m;
+		}
+		return (x, z) => {
+			let m = 0;
+			for (let i = 0; i <= 2 * steps; i++) m = Math.max(m, wide[x - x0 + steps + W * (z - z0 + i)]);
+			return m;
+		};
+	}
+	/** Everything solid under o. People, glass, lines and signs do not count, and neither does
+	*  what a lesson makes see-through: then light falls on the part that the lesson is about. */
+	solids(o, list = []) {
+		if (!o.visible || o.children.some((c) => c.isSkinnedMesh)) return list;
+		const m = o.isMesh && !o.isInstancedMesh && [].concat(o.material)[0];
+		if (m && m.isMeshStandardMaterial && !m.transparent && o.geometry.attributes.position) list.push(o);
+		for (const c of o.children) this.solids(c, list);
+		return list;
+	}
+	/** Lists what changed since the last look. While something is on its way, only what left its place for good: a part on the crane, or one that was removed. */
+	changes(root) {
+		const list = [], seen = /* @__PURE__ */ new Set();
+		let moving = false;
+		for (const o of this.solids(root)) {
+			seen.add(o);
+			const g = o.geometry;
+			if (!g.boundingSphere) g.computeBoundingSphere();
+			centre.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld);
+			let i = this.items.get(o);
+			if (!i) this.items.set(o, i = {
+				o,
+				last: centre.clone(),
+				at: null,
+				cells: [],
+				moves: 0,
+				calm: 0
+			});
+			const moved = i.last.distanceTo(centre) > STILL;
+			if (moved) {
+				i.last.copy(centre);
+				i.moves++;
+				i.calm = 0;
+			} else if (++i.calm > 6) i.moves = 0;
+			if (i.at && (i.moves > RESTLESS || moved && i.at.distanceTo(centre) > AWAY)) {
+				i.left = true;
+				list.push(i);
+			}
+			if (i.moves > RESTLESS) continue;
+			if (moved) {
+				moving = true;
+				continue;
+			}
+			if (!i.left && (!i.at || i.at.distanceTo(centre) > STILL)) list.push(i);
+		}
+		for (const [o, i] of this.items) if (!seen.has(o) && root === this.root && !i.fixed) {
+			list.push(i);
+			i.gone = true;
+		}
+		return moving ? list.filter((i) => i.gone || i.left) : list;
+	}
+	/** Works through a list of changes. A generator: a piece of the work, then a yield. */
+	*work(list) {
+		const { n: [nx, ny, nz], X, Y, first, solid } = this, low = [
+			nx,
+			ny,
+			nz
+		], high = [
+			-1,
+			-1,
+			-1
+		];
+		const count = (cells, by) => {
+			for (const c of cells) {
+				solid[c] += by;
+				const q = c - first, z = Math.floor(q / (X * Y)), y = Math.floor((q - z * X * Y) / X), x = q - X * (y + Y * z);
+				low[0] = Math.min(low[0], x);
+				low[1] = Math.min(low[1], y);
+				low[2] = Math.min(low[2], z);
+				high[0] = Math.max(high[0], x);
+				high[1] = Math.max(high[1], y);
+				high[2] = Math.max(high[2], z);
+			}
+		};
+		for (const i of list) {
+			count(i.cells, -1);
+			i.cells = [];
+			if (i.gone) {
+				this.items.delete(i.o);
+				continue;
+			}
+			if (i.left) {
+				i.left = false;
+				i.at = null;
+				continue;
+			}
+			i.at = i.last.clone();
+			i.cells = this.cells(i.o);
+			count(i.cells, 1);
+			yield;
+		}
+		if (high[0] < 0) return;
+		const [x0, , z0] = low.map((v) => Math.max(0, v - steps - 1)), x1 = Math.min(nx, high[0] + steps + 2), y1 = Math.min(ny, high[1] + 2), z1 = Math.min(nz, high[2] + steps + 2), y0 = Math.max(0, low[1] - steps - 1), { rays, worth, sum, goal } = this, top = this.tops(x0, x1, z0, z1), tops = new Uint8Array(nx);
+		yield;
+		for (let z = z0; z < z1; z++) {
+			for (let x = x0; x < x1; x++) tops[x] = top(x, z);
+			for (let y = y0; y < y1; y++) for (let x = x0, c = first + x + X * (y + Y * z), o = x + nx * (y + ny * z); x < x1; x++, c++, o++) {
+				if (y > tops[x]) {
+					goal[o] = 255;
+					continue;
+				}
+				let sees = 0;
+				for (let r = 0; r < rays.length; r++) {
+					const { k, at } = rays[r];
+					let s = 0;
+					while (s < steps && !solid[c + at[s]]) s++;
+					sees += k * worth[s];
+				}
+				goal[o] = 255 * Math.min(1, .06 + sees / sum);
+			}
+			yield;
+		}
+		for (let k = 0; k < 9; k++) {
+			for (let z = z0; z < z1; z++) for (let y = y0; y < y1; y++) for (let o = x0 + nx * (y + ny * z), end = o + x1 - x0; o < end; o++) this.shown[o] = k === 8 ? goal[o] : this.shown[o] + (goal[o] - this.shown[o]) * .35;
+			this.picture.needsUpdate = true;
+			yield "frame";
+		}
+	}
+};
+/**
+* Starts working out the air of a bay. Everything stops and is freed when the bay's scope ends.
+* around: groups of the hall whose racks, columns and walls stand in or beside the bay.
+*/
+function breathe(root, scope, around, middle, w, d) {
+	if (!LOOK || !renderer.capabilities.isWebGL2) return;
+	const air = now = new Air(root, middle, w, d);
+	let next = 0, ready = false, frames = 0;
+	air.show();
+	scope.onLeave(() => {
+		air.picture.dispose();
+		if (now === air) {
+			now = null;
+			shared.lookAir.value = openAir;
+			shared.lookMin.value.set(1e6, 0, 0);
+		}
+	});
+	const look = () => {
+		const list = [];
+		if (!air.items.size) for (const g of around) for (const i of air.changes(g)) {
+			i.fixed = true;
+			list.push(i);
+		}
+		list.push(...air.changes(root));
+		if (list.length) air.job = air.work(list);
+	};
+	(function step() {
+		scope.requestAnimationFrame(step);
+		if (now !== air || ++frames < 3) return;
+		const t = performance.now();
+		if (!air.job) {
+			if (t >= next) {
+				next = t + LOOKS;
+				look();
+			}
+			return;
+		}
+		let s;
+		do
+			s = air.job.next();
+		while (!s.done && s.value !== "frame" && performance.now() - t < SLICE * (ready ? 1 : HURRY));
+		if (s.done) {
+			air.job = null;
+			ready = true;
+		}
+	})();
+}
+window.air = {
+	busy: () => !!now && !!now.job,
+	now: () => now,
+	/** 0 to 1: how much of the hall the place x, y, z (mm) sees. */ at: (x, y, z) => {
+		if (!now) return 1;
+		const [i, j, k] = [
+			x,
+			y,
+			z
+		].map((v, q) => Math.floor((v - now.min[q]) / CELL)), [a, b, c] = now.n;
+		return i < 0 || j < 0 || k < 0 || i >= a || j >= b || k >= c ? 1 : now.shown[i + a * (j + b * k)] / 255;
+	}
+};
 // src/core/bays.js
 var STEP_IN = 1500;
 var SETTLE = 150;
@@ -24144,6 +24780,8 @@ function build(key) {
 		throw e;
 	}
 	dresser(bay.root);
+	breathe(bay.root, scope, window.hallRoots, campusAPI.PL.find((p) => p.key === key), 22e3, 17e3);
+	scope.onLeave(((id) => () => clearTimeout(id))(setTimeout(() => checkLook(renderer), 2500)));
 	const looks = campusAPI.looks();
 	if (drawnAt.has(key) && drawnAt.get(key) !== looks) bay.root.traverse((o) => {
 		for (const m of [].concat(o.material || [])) m.needsUpdate = true;
@@ -24279,7 +24917,7 @@ var mat = (c, r = .55, m = .3) => new THREE.MeshStandardMaterial({
 	color: c,
 	roughness: r,
 	metalness: m
-}), BLU = mat(2051705, .5, .35), YEL = mat(0xe2a900, .45, .35), ST = mat(9147548, .45, .5), DK = mat(3554371, .55, .45), CH = mat(0xdfe4e9, .18, .55), BK = mat(1382170, .75, .05), RD = mat(0xb3261e, .5, .2), GR = mat(3111499, .55, .2);
+}), BLU = mat(2051705, .5, .35), YEL = mat(machineYellow(0xe2a900), .45, .35), ST = mat(9147548, .45, .5), DK = mat(3554371, .55, .45), CH = mat(0xdfe4e9, .18, .55), BK = mat(1382170, .75, .05), RD = mat(0xb3261e, .5, .2), GR = mat(3111499, .55, .2);
 mat(0xe9e7e0, .6, .05);
 var OIL = mat(7031314, .15, .35), WOOD = mat(9071171, .85, 0), AL = mat(0xc3c9cf, .4, .55);
 var GLASS = new THREE.MeshStandardMaterial({
@@ -24488,7 +25126,7 @@ var env = (m, k) => {
 	m.envMapIntensity = k;
 	return m;
 };
-var PNT = env(mat(2314877, .34, .3), .55), PNT2 = env(mat(0xcfd2d0, .4, .15), .4), GRF = env(mat(2764854, .42, .35), .45), YP = env(mat(0xe8ad00, .3, .25), .45), SS = env(mat(0xaab2b9, .28, .85), .9), CHR = env(mat(0xf2f5f8, .08, 1), 1.15), RUB = mat(1118740, .85, 0), RED = env(mat(0xc3160f, .22, .15), .6), PC = new THREE.MeshStandardMaterial({
+var PNT = env(mat(2314877, .34, .3), .55), PNT2 = env(mat(0xcfd2d0, .4, .15), .4), GRF = env(mat(2764854, .42, .35), .45), YP = env(mat(machineYellow(0xe8ad00), .3, .25), .45), SS = env(mat(0xaab2b9, .28, .85), .9), CHR = env(mat(0xf2f5f8, .08, 1), 1.15), RUB = mat(1118740, .85, 0), RED = env(mat(0xc3160f, .22, .15), .6), PC = new THREE.MeshStandardMaterial({
 	color: 0xcfe8f5,
 	transparent: true,
 	opacity: .13,
@@ -25356,6 +25994,7 @@ function look(id) {
 	const root = new THREE.Group();
 	scene.add(root);
 	target(root, [], null);
+	window.hallRoots = [window.campusRoot, root];
 	let { rnd, rr_ } = stream(SEED.walls);
 	const wallTex = (len) => canvasTex(2048, 840, (c) => {
 		const W = 2048, H = 840, k = H / 9e3, Y = (y) => H - y * k;
@@ -25476,7 +26115,7 @@ function look(id) {
 	({rnd, rr_} = stream(SEED.rooms));
 	const room = (x0, x1, z0, z1, feet, walk) => {
 		const w = x1 - x0, d = z1 - z0, W = Math.min(2048, Math.round(w / 11)), H = Math.round(W * d / w), k = W / w;
-		flat(canvasTex(W, H, (c) => {
+		isFloor(flat(canvasTex(W, H, (c) => {
 			const X = (x) => (x - x0) * k, Z = (z) => (z - z0) * k;
 			c.fillStyle = "#8b8881";
 			c.fillRect(0, 0, W, H);
@@ -25566,7 +26205,7 @@ function look(id) {
 			c.globalCompositeOperation = "lighter";
 			for (let x = x0 + w / 6; x < x1; x += w / 3) for (let z = z0 + d / 6; z < z1; z += d / 3) blob(X(x), Z(z), 3e3 * k, "70,64,50", .55);
 			c.globalCompositeOperation = "source-over";
-		}), w, d, (x0 + x1) / 2, -9, (z0 + z1) / 2, -Math.PI / 2, 0, .74);
+		}), w, d, (x0 + x1) / 2, -9, (z0 + z1) / 2, -Math.PI / 2, 0, .74));
 	};
 	const cols = [];
 	for (const x of [
@@ -30471,6 +31110,9 @@ var mark = () => {};
 		if (o.isHemisphereLight) o.intensity = .32;
 		if (o.isDirectionalLight && o !== key) o.intensity = .16;
 	}
+	if (LOOK) {
+		for (const o of scene.children) if (o.isLight) o.intensity *= o === key ? 1.55 : o.isHemisphereLight ? 1.25 : 1.3;
+	}
 	const box = new THREE.Box3();
 	mark = (root = scene) => {
 		scene.updateMatrixWorld();
@@ -30506,6 +31148,12 @@ var mark = () => {};
 	})();
 })();
 whenBuilt((root) => mark(root));
+wear(shop, .3);
+for (const g of [
+	rear,
+	front,
+	...PARTS.map((q) => q.g)
+]) wear(g, 1);
 // src/bays/hydraulics/crew.js
 var stand = (x, z, fx, fz) => ({
 	at: [x, z],
@@ -33556,7 +34204,7 @@ function buildHydraulics(scope) {
 		"فرّغ الضغط من الناحيتين",
 		"صفّي الزيت وسدّ الفتحات"
 	], "#b3261e");
-	flat(floorTex([]), AW, AD, (A.x0 + A.x1) / 2, -5, (A.z0 + A.z1) / 2, -Math.PI / 2, 0, .72);
+	isFloor(flat(floorTex([]), AW, AD, (A.x0 + A.x1) / 2, -5, (A.z0 + A.z1) / 2, -Math.PI / 2, 0, .72));
 	hydraulicsCrew(scope, {
 		CYL,
 		cylJobs: CYL.cylJobs,
