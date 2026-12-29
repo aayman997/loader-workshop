@@ -23291,7 +23291,7 @@ var Job = class {
 	* groups: what is lifted. from, away: where it is now and where it goes when it is off, as far from its fitted place. out: off the machine, or back on.
 	* slide: which way it comes off its studs when something is above it, or null. fix: { kind: 'bolts' | 'pins' | 'vice' | 'none', n }.
 	* crane: { top, hook, limits, drop }: height of the trolley, where the hook is, how far it reaches, how far below its middle the slings meet.
-	* things, skip, ceiling: what can be in the way (field.js). people(): [[x, z, stop, go, lead]] of everybody near; lead: seconds of driving at them that are added to stop. weight: kg or null. pair: lifting points used last time.
+	* things, skip, ceiling: what can be in the way (field.js). people(): [[x, z, stop, go, lead]] of everybody near; lead: seconds of driving at them that are added to stop. weight: kg or null; about: it is only approximate. pair: lifting points used last time.
 	*/
 	constructor(o) {
 		Object.assign(this, {
@@ -23299,6 +23299,7 @@ var Job = class {
 			out: o.out,
 			fix: o.fix,
 			weight: o.weight,
+			about: !!o.about,
 			people: o.people || (() => []),
 			crane: o.crane,
 			from: o.from,
@@ -24042,12 +24043,13 @@ var Rig = class {
 		});
 		this.mark = flat(mark$1(), big * .75, 8);
 		this.mark.position.copy(on(load.surface(0, 0)));
-		const hex = new THREE.CylinderGeometry(15, 15, 14, 6), washer = new THREE.CylinderGeometry(22, 22, 4, 16), steel = std(0xb9bdc2, .8, .35), n = job.fix.kind === "bolts" ? job.fix.n : 0, { x, z } = load.reach;
+		const hex = new THREE.CylinderGeometry(15, 15, 14, 6), washer = new THREE.CylinderGeometry(22, 22, 4, 16), steel = std(0xb9bdc2, .8, .35), n = job.fix.kind === "bolts" ? job.fix.n : 0, { x, z } = load.reach, turned = n > 4 && z[1] - z[0] > x[1] - x[0];
 		this.bolts = Array.from({ length: n }, (_, i) => {
 			const per = Math.ceil(n / 2), side = i % 2 ? 1 : 0, k = per > 1 ? (i >> 1) / (per - 1) : .5, b = new THREE.Group();
 			put(hex, steel, b).position.y = 10;
 			put(washer, steel, b).position.y = 2;
-			b.position.copy(on(load.surface(x[0] + (x[1] - x[0]) * (.1 + .8 * k), z[side] * .8)));
+			const [a, c] = turned ? [z, x] : [x, z], u = a[0] + (a[1] - a[0]) * (.1 + .8 * k), v = c[side] * .8;
+			b.position.copy(on(turned ? load.surface(v, u) : load.surface(u, v)));
 			b.userData = {
 				y: b.position.y,
 				k: job.left > i ? 1 : 0
@@ -24204,7 +24206,7 @@ body.lifting header,body.lifting nav,body.lifting #panel,body.lifting #view>*:no
 #lift .ud .stop{right:70px;top:0;width:62px;height:62px;border-radius:50%;background:#c22a1b;border:3px solid #ffd9d2;color:#fff;font-size:14px}#lift .ud .stop.on{background:#fff;color:#c22a1b}#lift .ud .slow{right:70px;top:70px;width:62px;height:46px}#lift .ud .slow.on{background:#2e6fb0}#lift .ud .hornb{right:70px;bottom:0;width:62px;height:52px}#lift .ud .hornb.call{background:#f2b705;color:#17130a;animation:lc .7s infinite alternate}@keyframes lc{to{background:#fff3c4}}
 #lift .end{position:absolute;inset:auto 0 50% 0;transform:translateY(50%);margin:auto;width:min(430px,calc(100% - 24px));background:rgba(20,24,29,.95);border-radius:14px;padding:18px 20px;pointer-events:auto}#lift .end[hidden]{display:none}#lift .end h2{font-size:20px;margin:0 0 6px}#lift .end ul{margin:6px 0 12px;padding-inline-start:20px}#lift .end li{margin:3px 0}#lift .end button{background:#f2b705;color:#17130a;font-weight:800;padding:10px 18px;border-color:#f2b705}
 #lift.quiet .pad,#lift.quiet .ud{display:none}
-@media(max-width:760px){#lift .card{padding:8px 11px;font-size:13px}#lift .card b{font-size:15px}#lift .side button{padding:6px 9px;font-size:12px}#lift .num{bottom:200px;padding:0 8px}#lift .num span{font-size:12px;padding:3px 7px}#lift .act{bottom:238px;padding:0 8px}#lift .act button{padding:11px 15px;font-size:15px}#lift .pad{left:8px;bottom:12px}#lift .ud{right:8px;bottom:12px}#lift.quiet .num{bottom:14px}#lift.quiet .act{bottom:52px}}
+@media(max-width:760px){#lift .card{padding:8px 11px;font-size:13px}#lift .card b{font-size:15px}#lift .side button{padding:6px 9px;font-size:12px}#lift .num{bottom:200px;padding:0 8px}#lift .num span{font-size:12px;padding:3px 7px}#lift .act{bottom:238px;padding:0 8px}#lift .act button{padding:11px 15px;font-size:15px}#lift .pad{left:8px;bottom:12px}#lift .ud{right:8px;bottom:12px}#lift.quiet .num{bottom:14px}#lift.quiet .act{bottom:52px}#lift.points .act{bottom:88px}}
 @media(max-height:480px){#lift .card p{font-size:12px}#lift .act{bottom:54px}#lift .num{bottom:10px}}
 @media(prefers-reduced-motion:reduce){#lift .hornb.call{animation:none!important}}`;
 document.head.appendChild(css);
@@ -24585,14 +24587,14 @@ var Screen = class {
 			false,
 			there
 		] : null, up = s === "raise" && l.hanging ? j.travel - l.off[1] : 0;
-		const load = j.weight ? `على الخطاف ${ar(Math.round(j.weight * pull / 5) * 5)} كجم` : `على الخطاف ${ar(Math.round(pull * 100))}٪ من الوزن`;
+		const about = j.about ? "حوالي " : "", unit = j.weight < 100 ? 1 : 5, kg = Math.round(j.weight * pull / unit) * unit, load = j.weight ? `على الخطاف ${kg ? about : ""}${ar(kg)} كجم` : `على الخطاف ${ar(Math.round(pull * 100))}٪ من الوزن`;
 		const html = (l.load ? [
 			...left ? [left] : up > .06 ? [[`فاضل رفع ${ar(up.toFixed(2))} م`]] : [],
 			[load],
 			[`الميل ${ar(deg)}°`, deg >= 5],
 			[`التمرجح ${ar(cm)} سم`, cm > 18],
 			[`الارتفاع ${ar(h.toFixed(2))} م`]
-		] : a ? [left, [`فوق الدايرة بـ ${ar(Math.max(0, l.hook[1] - a[1] + .12).toFixed(2))} م`]] : s === "points" ? [["مركز الاتزان محسوب من شكل الموديل، تقريبي"], [j.weight ? `الوزن ${ar(j.weight)} كجم` : "الوزن: من دليل الخدمة"]] : []).map(([x, bad, good]) => `<span class="${bad ? "bad" : good ? "good" : ""}">${x}</span>`).join("");
+		] : a ? [left, [`فوق الدايرة بـ ${ar(Math.max(0, l.hook[1] - a[1] + .12).toFixed(2))} م`]] : s === "points" ? [["مركز الاتزان محسوب من شكل الموديل، تقريبي"], [j.weight ? `الوزن ${about}${ar(j.weight)} كجم${about ? " (تقريبي، مش من دليل الخدمة)" : ""}` : "الوزن: من دليل الخدمة"]] : []).map(([x, bad, good]) => `<span class="${bad ? "bad" : good ? "good" : ""}">${x}</span>`).join("");
 		if (this.html !== html) {
 			this.html = html;
 			this.num.innerHTML = html;
@@ -24608,6 +24610,7 @@ var Screen = class {
 		this.hornB.classList.toggle("call", j.near !== null);
 		this.autoB.classList.toggle("on", !!j.pilot);
 		this.el.classList.toggle("quiet", /points|free|fasten|settle|done/.test(s));
+		this.el.classList.toggle("points", s === "points");
 	}
 	/** The result, once the part is where it belongs. */
 	result() {
@@ -24625,14 +24628,15 @@ var Screen = class {
 	}
 };
 // src/core/crane/index.js
-var rows = "bay,id,name,fixing,weight_kg,bolts,source\nloader,hood,Hood,bolts,,,\nloader,bucket,Bucket,none,,,the joint pins come out first\nloader,tilt,Tilt cylinder,none,,,the joint pins come out first\nloader,lever,Tilt lever,none,,,the joint pins come out first\nloader,boom,Lift arm,none,,,the joint pins come out first\nloader,cw,Counterweight,bolts,,,\nloader,roof,Cab roof,bolts,,,\nloader,rops,Cab frame (ROPS),bolts,,,\nloader,rad,Radiator,bolts,,,\nloader,muf,Muffler,bolts,,,\nloader,e_head,Cylinder head,bolts,,,\nloader,e_cam,Camshaft,bolts,,,\nloader,e_turbo,Turbocharger,bolts,,,\nloader,e_blk,Cylinder block,bolts,,,\nengines,start,Starting motor,bolts,,,\nengines,turbo,Turbocharger,bolts,,,\nengines,exm,Exhaust manifold,bolts,,,\nengines,inm,Air inlet manifold,bolts,,,\nengines,cover,Valve cover,bolts,,,\nengines,base,Valve cover base,bolts,,,\nengines,rock,Rocker shaft and arms,bolts,,,\nengines,fcov,Front gear cover,bolts,,,\nengines,cam,Camshaft,bolts,,,\nengines,head,Cylinder head,bolts,,,\nengines,pan,Oil pan,bolts,,,\nengines,caps,Main bearing caps,bolts,,,\nengines,fw,Flywheel,bolts,,,\nengines,fwh,Flywheel housing,bolts,,,\nengines,crank,Crankshaft,none,,,held by the bearing caps that come off before it\ndrivetrain,house,Converter housing,none,,,its bolts are a step of their own\ndrivetrain,turb,Turbine,none,,,\ndrivetrain,imp,Impeller,none,,,its bolts are a step of their own\ndrivetrain,car,Carrier,none,,,\ndrivetrain,cov,Clutch housing,none,,,its bolts are a step of their own\ndrivetrain,csA,Planetary case A,none,,,held by the long bolts\ndrivetrain,csB,Planetary case B,none,,,held by the long bolts\ndrivetrain,csC,Planetary case C,none,,,held by the long bolts\ndrivetrain,cs3,Planetary case 3,none,,,held by the long bolts\ndrivetrain,csD,Planetary case D,none,,,held by the long bolts\ndrivetrain,csE,Planetary case E,none,,,held by the long bolts\ndrivetrain,sup,Support housing,none,,,held by the long bolts\nhydraulics,tube,Tilt cylinder tube,vice,,2,the two vices of the bench\n".trim().split(/\r?\n/).slice(1).map((r) => r.split(",")), used = /* @__PURE__ */ new Map(), V$1 = (v) => new THREE.Vector3(v[0] * 1e3, v[1] * 1e3, v[2] * 1e3);
+var rows = "bay,id,name,fixing,weight_kg,bolts,source\nloader,hood,Hood,bolts,~105,,parts catalogue SEBP5426: 250-5590 250-5595 250-5596\nloader,bucket,Bucket,none,~2140,,the joint pins come out first; parts catalogue SEBP5426: 133-1677\nloader,tilt,Tilt cylinder,none,~215,,the joint pins come out first; parts catalogue SEBP5426: 242-4273\nloader,lever,Tilt lever,none,~400,,the joint pins come out first; parts catalogue SEBP5426: 278-7217\nloader,boom,Lift arm,none,~1418,,the joint pins come out first; parts catalogue SEBP5426: 287-5806\nloader,cw,Counterweight,bolts,~2647,8,parts catalogue SEBP5426: 243-3702 (high lift)\nloader,roof,Cab roof,bolts,~23,4,parts catalogue SEBP5426: 173-2118\nloader,rops,Cab frame (ROPS),bolts,~1052,4,parts catalogue SEBP5426: 237-2574\nloader,rad,Radiator,bolts,~25,,parts catalogue SEBP5426: 256-5309 core only\nloader,muf,Muffler,bolts,~35,,parts catalogue SEBP5426: 243-1675\nloader,e_head,Cylinder head,none,~163,,its 26 bolts are a step of their own; parts catalogue SEBP5426: 305-0617\nloader,e_cam,Camshaft,bolts,~39,,parts catalogue SEBP5426: 223-7468\nloader,e_turbo,Turbocharger,bolts,~26,4,parts catalogue SEBP5426: 247-2957\nloader,e_blk,Cylinder block,bolts,~369,,parts catalogue SEBP5426: 303-1384\nengines,start,Starting motor,bolts,~34,3,parts catalogue SEBP5426: 290-6527\nengines,turbo,Turbocharger,bolts,~26,4,parts catalogue SEBP5426: 247-2957\nengines,exm,Exhaust manifold,bolts,,12,parts catalogue SEBP5426: 231-9030 247-2834\nengines,inm,Air inlet manifold,bolts,,12,parts catalogue SEBP5426: 375-8478\nengines,cover,Valve cover,bolts,~3,10,parts catalogue SEBP5426: 344-7562\nengines,base,Valve cover base,bolts,~5,13,parts catalogue SEBP5426: 365-1208\nengines,rock,Rocker shaft and arms,bolts,,12,parts catalogue SEBP5426: 260-0252 229-8084\nengines,fcov,Front gear cover,bolts,~10,,parts catalogue SEBP5426: 329-3061\nengines,cam,Camshaft,bolts,~39,,parts catalogue SEBP5426: 223-7468\nengines,head,Cylinder head,none,~163,,its 26 bolts are a step of their own; parts catalogue SEBP5426: 305-0617\nengines,pan,Oil pan,bolts,~15,14,parts catalogue SEBP5426: 235-1073\nengines,caps,Main bearing caps,bolts,,,\nengines,fw,Flywheel,bolts,,8,parts catalogue SEBP5426: 185-5803\nengines,fwh,Flywheel housing,bolts,~42,12,parts catalogue SEBP5426: 174-1586\nengines,crank,Crankshaft,none,~121,,held by the bearing caps that come off before it; parts catalogue SEBP5426: 313-3996\ndrivetrain,house,Converter housing,none,~22,,its bolts are a step of their own; parts catalogue SEBP5426: 6Y-4859\ndrivetrain,turb,Turbine,none,~5,,parts catalogue SEBP5426: 6Y-1089\ndrivetrain,imp,Impeller,none,~7,,its bolts are a step of their own; parts catalogue SEBP5426: 8E-9972\ndrivetrain,car,Carrier,none,~6,,parts catalogue SEBP5426: 171-6348\ndrivetrain,cov,Clutch housing,none,~63,,its bolts are a step of their own; parts catalogue SEBP5426: 237-5747\ndrivetrain,csA,Planetary case A,none,,,held by the long bolts\ndrivetrain,csB,Planetary case B,none,,,held by the long bolts\ndrivetrain,csC,Planetary case C,none,,,held by the long bolts\ndrivetrain,cs3,Planetary case 3,none,,,held by the long bolts\ndrivetrain,csD,Planetary case D,none,,,held by the long bolts\ndrivetrain,csE,Planetary case E,none,,,held by the long bolts\ndrivetrain,sup,Support housing,none,~36,,held by the long bolts; parts catalogue SEBP5426: 345-3770\nhydraulics,tube,Tilt cylinder tube,vice,~136,2,the two vices of the bench; parts catalogue SEBP5426: 244-4513\n".trim().split(/\r?\n/).slice(1).map((r) => r.split(",")), used = /* @__PURE__ */ new Map(), V$1 = (v) => new THREE.Vector3(v[0] * 1e3, v[1] * 1e3, v[2] * 1e3);
 /** What parts.csv says about a part, or null: then the trainee does not lift it. */
 function facts(bay, id) {
 	const r = PACED && rows.find((q) => q[0] === bay && q[1] === id);
 	if (!r) return null;
 	const [, , , kind, kg, n] = r;
 	return {
-		weight: +kg || null,
+		weight: +kg.replace("~", "") || null,
+		about: kg.startsWith("~"),
 		fix: {
 			kind,
 			n: kind === "none" ? 0 : +n || (kind === "vice" ? 2 : 4)
