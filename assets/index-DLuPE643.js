@@ -604,6 +604,354 @@ function boss(g, x, y, z0, z1, R, r, mat = YEL$1) {
 		r
 	]], 6);
 }
+// src/core/floor.js
+var CELL$1 = 100, LOW$2 = 150, HIGH$1 = 1850;
+/** The room a standing place should have around the middle of a person. */
+var ROOM = 330, TIGHT = 240, BODY = 180;
+/** What a square costs, by how far away the nearest thing is: people keep their distance, squeeze past if they must, and walk through something only if there is no other way at all. */
+var price = (gap) => gap >= 430 ? 1 : gap >= ROOM ? 1.3 : gap >= TIGHT ? 2.2 : gap >= BODY ? 5 : gap > 0 ? 25 : 150;
+var KEEP_OUT = 15;
+var FAR$1 = 1e9, DIAGONAL = Math.SQRT2;
+var Floor = class {
+	constructor({ x0, x1, z0, z1 }) {
+		this.x0 = x0;
+		this.z0 = z0;
+		this.nx = Math.ceil((x1 - x0) / CELL$1);
+		this.nz = Math.ceil((z1 - z0) / CELL$1);
+		const n = this.nx * this.nz;
+		this.fixed = new Uint8Array(n);
+		this.taken = new Uint8Array(n);
+		this.gap = null;
+		this.boxes = [];
+		this.avoid = [];
+		this.version = 0;
+		this.cost = new Float32Array(n);
+		this.from = new Int32Array(n);
+		this.seen = new Uint32Array(n);
+		this.round = 0;
+	}
+	/** Marks everything drawn under root, once: things that never move. */
+	draw(root, skip = /* @__PURE__ */ new Set()) {
+		root.updateWorldMatrix(true, true);
+		const b = new THREE.Box3(), m = new THREE.Matrix4();
+		const one = (o, w) => {
+			b.copy(o.geometry.boundingBox).applyMatrix4(w);
+			if (b.max.y > LOW$2 && b.min.y < HIGH$1 && b.max.x > this.x0 && b.min.x < this.x0 + this.nx * CELL$1 && b.max.z > this.z0 && b.min.z < this.z0 + this.nz * CELL$1) this.mesh(o.geometry, w);
+		};
+		const go = (o) => {
+			if (!o.visible || skip.has(o) || o.isSkinnedMesh || o.userData.still) return;
+			if (o.isMesh && o.geometry.attributes.position) {
+				if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+				if (o.isInstancedMesh) for (let i = 0; i < o.count; i++) {
+					o.getMatrixAt(i, m);
+					one(o, m.premultiply(o.matrixWorld));
+				}
+				else one(o, o.matrixWorld);
+			}
+			o.children.forEach(go);
+		};
+		go(root);
+		this.gap = null;
+		this.version++;
+	}
+	mesh(g, m) {
+		const P = g.attributes.position, S = P.isInterleavedBufferAttribute ? P.data : P, A = S.array, step = P.isInterleavedBufferAttribute ? S.stride : P.itemSize, at = P.offset || 0, I = g.index && g.index.array, n = I ? I.length : P.count, e = m.elements, V = new Float32Array(P.count * 3);
+		for (let i = 0, k = at, j = 0; i < P.count; i++, k += step) {
+			const x = A[k], y = A[k + 1], z = A[k + 2];
+			V[j++] = (e[0] * x + e[4] * y + e[8] * z + e[12] - this.x0) / CELL$1;
+			V[j++] = e[1] * x + e[5] * y + e[9] * z + e[13];
+			V[j++] = (e[2] * x + e[6] * y + e[10] * z + e[14] - this.z0) / CELL$1;
+		}
+		for (let t = 0; t + 2 < n; t += 3) {
+			const a = (I ? I[t] : t) * 3, b = (I ? I[t + 1] : t + 1) * 3, c = (I ? I[t + 2] : t + 2) * 3, ay = V[a + 1], by = V[b + 1], cy = V[c + 1];
+			if (ay < LOW$2 && by < LOW$2 && cy < LOW$2 || ay > HIGH$1 && by > HIGH$1 && cy > HIGH$1) continue;
+			const x = Math.floor(V[a]), z = Math.floor(V[a + 2]);
+			if (Math.floor(V[b]) === x && Math.floor(V[c]) === x && Math.floor(V[b + 2]) === z && Math.floor(V[c + 2]) === z) {
+				if (x >= 0 && z >= 0 && x < this.nx && z < this.nz) this.fixed[z * this.nx + x] = 1;
+				continue;
+			}
+			let F = [
+				[
+					V[a],
+					ay,
+					V[a + 2]
+				],
+				[
+					V[b],
+					by,
+					V[b + 2]
+				],
+				[
+					V[c],
+					cy,
+					V[c + 2]
+				]
+			];
+			if (Math.min(ay, by, cy) < LOW$2) F = cut(F, LOW$2, 1);
+			if (Math.max(ay, by, cy) > HIGH$1) F = cut(F, HIGH$1, -1);
+			if (F.length) this.face(F);
+		}
+	}
+	/** A flat piece, in squares: its edges, and what lies between them. */
+	face(F) {
+		const { nx, nz, fixed } = this, mark = (x, z) => {
+			const i = Math.floor(x), k = Math.floor(z);
+			if (i >= 0 && k >= 0 && i < nx && k < nz) fixed[k * nx + i] = 1;
+		};
+		let x0 = FAR$1, x1 = -1e9, z0 = FAR$1, z1 = -1e9;
+		F.forEach((a, i) => {
+			const b = F[(i + 1) % F.length], dx = b[0] - a[0], dz = b[2] - a[2], s = Math.min(2e3, Math.ceil(Math.max(Math.abs(dx), Math.abs(dz)) * 2));
+			for (let k = 0; k <= s; k++) mark(a[0] + dx * (s ? k / s : 0), a[2] + dz * (s ? k / s : 0));
+			x0 = Math.min(x0, a[0]);
+			x1 = Math.max(x1, a[0]);
+			z0 = Math.min(z0, a[2]);
+			z1 = Math.max(z1, a[2]);
+		});
+		if (x1 - x0 < 1.5 || z1 - z0 < 1.5) return;
+		for (let k = Math.max(0, Math.floor(z0)); k <= Math.min(nz - 1, z1); k++) for (let i = Math.max(0, Math.floor(x0)); i <= Math.min(nx - 1, x1); i++) {
+			let inside = false;
+			const x = i + .5, z = k + .5;
+			for (let p = 0, q = F.length - 1; p < F.length; q = p++) if (F[p][2] > z !== F[q][2] > z && x < (F[q][0] - F[p][0]) * (z - F[p][2]) / (F[q][2] - F[p][2]) + F[p][0]) inside = !inside;
+			if (inside) fixed[k * nx + i] = 1;
+		}
+	}
+	/** What changes: the places of things that come and go, as [x0, x1, z0, z1]. */
+	set(boxes) {
+		this.boxes = boxes;
+		this.gap = null;
+		this.version++;
+	}
+	/** For every square, how far the nearest taken square is. */
+	measure() {
+		const { nx, nz, fixed, taken } = this, G = this.gap = new Float32Array(nx * nz).fill(FAR$1);
+		taken.set(fixed);
+		for (const [a, b, c, d] of this.boxes) for (let k = Math.max(0, Math.floor((c - this.z0) / CELL$1)); k <= Math.min(nz - 1, Math.floor((d - this.z0) / CELL$1)); k++) for (let i = Math.max(0, Math.floor((a - this.x0) / CELL$1)); i <= Math.min(nx - 1, Math.floor((b - this.x0) / CELL$1)); i++) taken[k * nx + i] = 1;
+		for (let i = 0; i < G.length; i++) if (taken[i]) G[i] = 0;
+		const near = (q, i, k, d) => {
+			if (i >= 0 && k >= 0 && i < nx && k < nz) {
+				const v = G[k * nx + i] + d;
+				if (v < G[q]) G[q] = v;
+			}
+		};
+		for (let k = 0, q = 0; k < nz; k++) for (let i = 0; i < nx; i++, q++) {
+			near(q, i - 1, k, CELL$1);
+			near(q, i, k - 1, CELL$1);
+			near(q, i - 1, k - 1, CELL$1 * DIAGONAL);
+			near(q, i + 1, k - 1, CELL$1 * DIAGONAL);
+		}
+		for (let k = nz - 1, q = G.length - 1; k >= 0; k--) for (let i = nx - 1; i >= 0; i--, q--) {
+			near(q, i + 1, k, CELL$1);
+			near(q, i, k + 1, CELL$1);
+			near(q, i + 1, k + 1, CELL$1 * DIAGONAL);
+			near(q, i - 1, k + 1, CELL$1 * DIAGONAL);
+		}
+	}
+	square(x, z) {
+		const i = Math.floor((x - this.x0) / CELL$1), k = Math.floor((z - this.z0) / CELL$1);
+		return i < 0 || k < 0 || i >= this.nx || k >= this.nz ? -1 : k * this.nx + i;
+	}
+	middle(q) {
+		return [this.x0 + (q % this.nx + .5) * CELL$1, this.z0 + (Math.floor(q / this.nx) + .5) * CELL$1];
+	}
+	/** Is there r millimetres of room around this place? Outside the bay nothing is known, so nothing is in the way. */
+	free(x, z, r = TIGHT) {
+		if (!this.gap) this.measure();
+		const q = this.square(x, z);
+		return q < 0 || this.gap[q] >= r;
+	}
+	/** Can a person walk straight from a to b? */
+	straight(a, b, r) {
+		const d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(d / (CELL$1 * .5));
+		for (let i = 0; i <= n; i++) if (!this.free(a[0] + (b[0] - a[0]) * (n ? i / n : 0), a[1] + (b[1] - a[1]) * (n ? i / n : 0), r)) return false;
+		return true;
+	}
+	/** Is this place under a load, or anywhere else to keep out of? */
+	shunned(q, r = 0) {
+		if (!this.avoid.length) return false;
+		const [x, z] = this.middle(q);
+		return this.avoid.some((a) => x > a[0] - r && x < a[1] + r && z > a[2] - r && z < a[3] + r);
+	}
+	/** Somebody can stand inside of something: a part was put down on that place. Then the nearest square beside it. */
+	out(q) {
+		const { nx, nz, gap } = this, x = q % nx, z = Math.floor(q / nx);
+		if (gap[q] > 0) return q;
+		let best = q, bd = FAR$1;
+		for (let r = 1; r < 60 && r <= bd; r++) for (let i = -r; i <= r; i++) for (const [u, v] of [
+			[x + i, z - r],
+			[x + i, z + r],
+			[x - r, z + i],
+			[x + r, z + i]
+		]) {
+			if (u < 0 || v < 0 || u >= nx || v >= nz) continue;
+			const d = Math.hypot(u - x, v - z), p = v * nx + u;
+			if (d < bd && gap[p] >= BODY) {
+				bd = d;
+				best = p;
+			}
+		}
+		return best;
+	}
+	/** The place nearest to (x, z) that somebody at a can walk to and stand at. */
+	standing(a, [x, z]) {
+		const { nx, nz, gap, seen, from } = this, mark = this.round += 2, A = this.out(this.square(...a)), R = 9;
+		let head = 0, tail = 0;
+		seen[A] = mark;
+		from[tail++] = A;
+		const ax = A % nx, az = Math.floor(A / nx), best = [
+			null,
+			FAR$1,
+			null,
+			FAR$1,
+			null,
+			FAR$1
+		];
+		while (head < tail) {
+			const q = from[head++], i = q % nx, k = Math.floor(q / nx), px = this.x0 + (i + .5) * CELL$1, pz = this.z0 + (k + .5) * CELL$1, d = Math.hypot(px - x, pz - z);
+			if (gap[q] >= TIGHT) {
+				const n = this.shunned(q, TIGHT) ? 4 : gap[q] >= ROOM ? 0 : 2, w = d;
+				if (w < best[n + 1]) {
+					best[n] = [px, pz];
+					best[n + 1] = w;
+				}
+			}
+			for (let t = 0; t < 4; t++) {
+				const u = i + (t === 0) - (t === 1), v = k + (t === 2) - (t === 3);
+				if (u < 0 || v < 0 || u >= nx || v >= nz) continue;
+				const p = v * nx + u;
+				if (seen[p] === mark || !(gap[p] >= BODY || gap[p] > 0 && Math.abs(u - ax) < R && Math.abs(v - az) < R)) continue;
+				seen[p] = mark;
+				from[tail++] = p;
+			}
+		}
+		return best[0] && best[1] < best[3] + 400 ? best[0] : best[2] || best[4];
+	}
+	/**
+	* The corners of the way from a to b, b included. avoid: places to keep out of if there is another way, such as under a load.
+	* exact: end at b even when that is close to something, as when somebody works there. Otherwise, or when b is inside of something, the
+	* way ends at the nearest place where there is room and that can be reached. keep: a place to stay at if it is still good.
+	*/
+	route(a, b, { avoid = [], exact = false, keep = null } = {}) {
+		if (!this.gap) this.measure();
+		if (this.square(...a) < 0 || this.square(...b) < 0) return [b];
+		this.avoid = avoid;
+		const end = this.free(...b, exact ? BODY : TIGHT) ? b : keep && this.free(...keep, TIGHT) && !this.shunned(this.square(...keep), TIGHT) ? keep : this.standing(a, b) || a;
+		let way = this.search(a, end);
+		if (way.through && !exact) {
+			const other = this.standing(a, b);
+			way = other ? this.search(a, other) : [a];
+		}
+		this.avoid = [];
+		return way;
+	}
+	/** The best way over the squares, with only the corners that are needed. through: it goes through something. */
+	search(a, b) {
+		if (this.straight(a, b, 430) && !this.crosses(a, b)) return [b];
+		const { nx, nz, gap, cost, from, seen } = this, A = this.square(...a), B = this.square(...b), bx = B % nx, bz = Math.floor(B / nx), round = this.round += 2, heap = [], rank = [];
+		const guess = (q) => {
+			const x = Math.abs(q % nx - bx), z = Math.abs(Math.floor(q / nx) - bz);
+			return Math.max(x, z) + (DIAGONAL - 1) * Math.min(x, z);
+		};
+		const push = (q, f) => {
+			let i = heap.length;
+			while (i) {
+				const p = i - 1 >> 1;
+				if (rank[p] <= f) break;
+				heap[i] = heap[p];
+				rank[i] = rank[p];
+				i = p;
+			}
+			heap[i] = q;
+			rank[i] = f;
+		};
+		const pop = () => {
+			const top = heap[0], q = heap.pop(), f = rank.pop(), n = heap.length;
+			if (n) {
+				let i = 0;
+				for (;;) {
+					let c = 2 * i + 1;
+					if (c >= n) break;
+					if (c + 1 < n && rank[c + 1] < rank[c]) c++;
+					if (rank[c] >= f) break;
+					heap[i] = heap[c];
+					rank[i] = rank[c];
+					i = c;
+				}
+				heap[i] = q;
+				rank[i] = f;
+			}
+			return top;
+		};
+		cost[A] = 0;
+		from[A] = -1;
+		seen[A] = round - 1;
+		push(A, guess(A));
+		while (heap.length) {
+			const q = pop();
+			if (q === B) break;
+			if (seen[q] === round) continue;
+			seen[q] = round;
+			const x = q % nx, z = Math.floor(q / nx);
+			for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+				if (!dx && !dz || x + dx < 0 || z + dz < 0 || x + dx >= nx || z + dz >= nz) continue;
+				const p = q + dz * nx + dx;
+				if (seen[p] === round) continue;
+				const c = cost[q] + (dx && dz ? DIAGONAL : 1) * (price(gap[p]) + (this.shunned(p, BODY) ? KEEP_OUT : 0));
+				if (seen[p] === round - 1 && cost[p] <= c) continue;
+				cost[p] = c;
+				from[p] = q;
+				seen[p] = round - 1;
+				push(p, c + guess(p));
+			}
+		}
+		const all = [b], room = [gap[B]];
+		for (let q = from[B]; q >= 0 && q !== A; q = from[q]) {
+			all.unshift(this.middle(q));
+			room.unshift(gap[q]);
+		}
+		const way = [];
+		let at = a, i = 0;
+		way.through = room.some((g, k) => !g && k < room.length - 1);
+		while (i < all.length) {
+			let k = i, r = Math.min(430, room[i]);
+			while (k + 1 < all.length) {
+				const n = Math.min(r, room[k + 1]);
+				if (!this.straight(at, all[k + 1], Math.max(0, n - 60)) || this.crosses(at, all[k + 1])) break;
+				r = n;
+				k++;
+			}
+			way.push(at = all[k]);
+			i = k + 1;
+		}
+		return way;
+	}
+	/** Does the straight line go through a place to keep out of, without starting or ending there? */
+	crosses(a, b) {
+		if (!this.avoid.length) return false;
+		const d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(d / CELL$1);
+		for (let i = 1; i < n; i++) {
+			const q = this.square(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n);
+			if (q >= 0 && this.shunned(q, BODY)) return true;
+		}
+		return false;
+	}
+};
+/** The part of a flat piece above (s = 1) or below (s = -1) a height. */
+function cut(F, y, s) {
+	const O = [];
+	for (let i = 0; i < F.length; i++) {
+		const a = F[i], b = F[(i + 1) % F.length], p = (a[1] - y) * s, q = (b[1] - y) * s;
+		if (p >= 0) O.push(a);
+		if (p >= 0 !== q >= 0) {
+			const k = p / (p - q);
+			O.push([
+				a[0] + (b[0] - a[0]) * k,
+				y,
+				a[2] + (b[2] - a[2]) * k
+			]);
+		}
+	}
+	return O;
+}
 // src/machines/966h/geometry.js
 var A$1 = [1040, 2300], T0 = [1415, 2339], G0 = [2793, 2392], B0 = [2803, 1668], D0 = [2528, 762], E0 = [3212, 903], F0 = [3299, 484], L0 = [888, 1627], C0 = [2337, 1300];
 var dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -14592,7 +14940,7 @@ var NEED = {
 	]) A("x_" + i, "floor");
 	A("x_case", ...DT.TM.P.map((q) => "t_" + q.id));
 }
-var LOW = [
+var LOW$1 = [
 	"e_pan",
 	"e_pgsk",
 	"e_caps",
@@ -14696,7 +15044,7 @@ var need = (a, b, loaded) => {
 	const most = loaded ? CARRY : EMPTY;
 	return Math.max(Math.hypot(b.x - a.x, b.z - a.z) / most.side, Math.abs(b.y - a.y) / most.up);
 };
-var ease = (k) => k * k * (3 - 2 * k);
+var ease$1 = (k) => k * k * (3 - 2 * k);
 /** Time for one straight move that starts and stops softly (its middle is 1.5 times as fast as its average). At least dur. */
 var legTime = (a, b, dur, loaded) => PACED ? Math.max(dur, 1.5 * need(a, b, loaded)) : dur;
 /**
@@ -14739,7 +15087,7 @@ function trip(park, load) {
 	}, a = legTime(park, over, 0, false), b = legTime(over, load, 0, false), v = new THREE.Vector3();
 	return {
 		dur: a + b,
-		at: (t) => t < a ? v.lerpVectors(park, over, ease(Math.max(0, t) / a)) : b ? v.lerpVectors(over, load, ease(Math.min(1, (t - a) / b))) : v.copy(load)
+		at: (t) => t < a ? v.lerpVectors(park, over, ease$1(Math.max(0, t) / a)) : b ? v.lerpVectors(over, load, ease$1(Math.min(1, (t - a) / b))) : v.copy(load)
 	};
 }
 /**
@@ -15070,7 +15418,7 @@ function carryPart(id, fromOff, toOff, done, H, more) {
 		a,
 		b
 	});
-	if (LOW.includes(id)) {
+	if (LOW$1.includes(id)) {
 		carry.jack = true;
 		const fy = -H.b.min.y + 30, side = toOff.z >= 0 ? 2600 : -2600, a = new THREE.Vector3(fromOff.x, fy, fromOff.z), b = new THREE.Vector3(fromOff.x, fy, side);
 		new THREE.Vector3(toOff.x, fy, toOff.z);
@@ -15122,11 +15470,14 @@ function carryPart(id, fromOff, toOff, done, H, more) {
 	});
 }
 function finishLift() {
+	rush = true;
 	for (let n = 0; n < 9e3 && (job || jobs.length); n++) stepLift(1e6);
+	rush = false;
 	offerSkip("loader", null);
 }
 function stepLift(dt) {
 	if (!st.e_valv.out && P.e_valv.g.parent === P.e_head.g) st.e_valv.off.copy(st.e_head.off);
+	if (!job && jobs.length && crewLate(dt)) return offerSkip("loader", finishLift);
 	if (!job && jobs.length) {
 		job = jobs.shift();
 		jt = 0;
@@ -15153,6 +15504,17 @@ function stepLift(dt) {
 	}
 }
 var stepCrane = stepLift;
+var waited = 0, lifted = null, rush = false;
+function crewLate(dt) {
+	const c = jobs[0].carry;
+	if (!PACED || rush || !c || c === lifted || !loader$1.parent || !late.crewReady) return false;
+	if (late.crewReady(c) || (waited += dt) > 15) {
+		lifted = c;
+		waited = 0;
+		return false;
+	}
+	return true;
+}
 var busy = () => job || jobs.length || taken || LB.busy;
 var HOODU = [
 	"top",
@@ -16449,15 +16811,15 @@ var Places = class {
 		let any = false;
 		for (const n of this.list) {
 			const { o, p, q, s } = n, up = n.up < 0 ? null : this.list[n.up];
-			const own = o.parent !== n.parent || off(o.position, p, .05) || off(o.quaternion, q, 1e-5) || off(o.scale, s, 1e-5);
+			const own = o.parent !== n.parent || off$1(o.position, p, .05) || off$1(o.quaternion, q, 1e-5) || off$1(o.scale, s, 1e-5);
 			n.away = own || !!up && up.away;
 			n.hidden = !o.visible || !!up && up.hidden;
-			if (!o.visible || own && (o.parent !== n.parent || off(o.position, p, 1) || off(o.quaternion, q, .003) || off(o.scale, s, .003))) any = true;
+			if (!o.visible || own && (o.parent !== n.parent || off$1(o.position, p, 1) || off$1(o.quaternion, q, .003) || off$1(o.scale, s, .003))) any = true;
 		}
 		return any;
 	}
 };
-var off = (a, b, most) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.z - b.z) > most;
+var off$1 = (a, b, most) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.z - b.z) > most;
 /** The graphics card has it now, so the copy in the main memory can go: phones have little of it. */
 function sent() {
 	this.array = null;
@@ -18362,6 +18724,121 @@ window.lab = {
 	},
 	busy: () => !!busy()
 };
+// src/bays/loader/floor.js
+var LOW = 150, HIGH = 1850;
+var SIDE = 500;
+var floor = null, was = "";
+/** What the crane carries, or is on its way to: { id, more, c, s, from, to }. */
+var load$1 = () => {
+	const j = job || jobs[0];
+	return taken || (j && j.lift ? j.carry || (jobs.find((q) => q.carry) || {}).carry || null : null);
+};
+/** Every part where it is now. What hangs on the crane is not on the floor, but its place there is already taken. */
+function boxes() {
+	const l = load$1(), up = new Set(l ? [l.id, ...l.more || []] : []), list = used$1.map((r) => r.slice());
+	for (const q of PARTS) {
+		const { b } = HOME$1[q.id], o = st[q.id].off;
+		if (up.has(q.id) || !q.g.visible || b.isEmpty() || b.max.y + o.y < LOW || b.min.y + o.y > HIGH) continue;
+		list.push([
+			b.min.x + o.x,
+			b.max.x + o.x,
+			b.min.z + o.z,
+			b.max.z + o.z
+		]);
+	}
+	return list;
+}
+/** Changes whenever a part comes off, goes back or is picked up. */
+var state = () => {
+	const l = load$1();
+	let n = 0;
+	for (const q of PARTS) if (st[q.id].out) n = n * 31 + q.id.length * 7 + q.id.charCodeAt(0) + Math.round(st[q.id].off.x + st[q.id].off.z) | 0;
+	return n + " " + used$1.length + " " + (l ? l.id : "");
+};
+/** The places to keep out of: under the load, everywhere it goes on its way, and the hook when it hangs low. */
+function under() {
+	const l = load$1(), p = crane.pos, list = [];
+	if (p.y < 2300) list.push([
+		p.x - 250,
+		p.x + 250,
+		p.z - 250,
+		p.z + 250
+	]);
+	if (l && !l.jack) {
+		const now = st[l.id].off, n = Math.ceil(Math.hypot(l.to.x - now.x, l.to.z - now.z) / 600) || 1;
+		for (let i = 0; i <= n; i++) {
+			const x = l.c.x + now.x + (l.to.x - now.x) * i / n, z = l.c.z + now.z + (l.to.z - now.z) * i / n;
+			list.push([
+				x - l.s.x / 2 - SIDE,
+				x + l.s.x / 2 + SIDE,
+				z - l.s.z / 2 - SIDE,
+				z + l.s.z / 2 + SIDE
+			]);
+		}
+	}
+	return list;
+}
+/** The floor as it is now. Made on the first use: the furniture takes a moment. */
+function loaderFloor() {
+	if (!floor) {
+		floor = new Floor({
+			x0: -11500,
+			x1: 11500,
+			z0: -9e3,
+			z1: 9e3
+		});
+		const skip = /* @__PURE__ */ new Set([
+			bridge,
+			trolley,
+			hook,
+			cable,
+			cable2,
+			...slings,
+			pendant,
+			pendC
+		]);
+		floor.draw(shop, skip);
+		for (const r of window.hallRoots || []) if (r) floor.draw(r);
+	}
+	const now = state();
+	if (now !== was) {
+		was = now;
+		floor.set(boxes());
+	}
+	return floor;
+}
+/**
+* Sends one of the three men of this bay to (x, z), around everything. Call it as often as you like: the way is only worked out again
+* when the place or the floor has changed. Returns whether he has arrived. face: where he turns when he is there. avoid: where he does not go through.
+*/
+function send(man, x, z, face, avoid = under()) {
+	const s = man.st, here = [s.pos.x * 1e3, s.pos.z * 1e3], g = s.going;
+	if (!PACED) {
+		man.walkTo([[x / 1e3, z / 1e3]], face);
+		return false;
+	}
+	const map = loaderFloor();
+	s.face = face;
+	if (!g || g.version !== map.version || Math.hypot(g.x - x, g.z - z) > (g.there ? 200 : 1200) || !man.busy && Math.hypot(g.end[0] - here[0], g.end[1] - here[1]) > 60) {
+		const keep = g && !g.there && Math.hypot(g.end[0] - x, g.end[1] - z) < 3500 ? g.end : null, way = map.route(here, [x, z], {
+			avoid,
+			keep
+		}), end = way[way.length - 1];
+		s.going = {
+			x,
+			z,
+			end,
+			version: map.version,
+			there: end[0] === x && end[1] === z
+		};
+		man.walkTo(way.map(([a, b]) => [a / 1e3, b / 1e3]), face);
+	} else if (man.busy && g.there) {
+		g.end = [x, z];
+		s.path[s.path.length - 1].set(x / 1e3, 0, z / 1e3);
+	}
+	const e = s.going.end;
+	return Math.hypot(e[0] - here[0], e[1] - here[1]) < 150;
+}
 // src/people/figure.js
 function TECHLIB() {
 	const J = THREE;
@@ -18914,7 +19391,7 @@ vB=bind;`), pt.fragmentShader = `varying vec3 vB;
 		}
 		function wt(pt, C) {
 			let V = pt - I.yaw;
-			V = Math.atan2(Math.sin(V), Math.cos(V)), I.yaw += Be(V, -C * 5, C * 5);
+			V = Math.atan2(Math.sin(V), Math.cos(V)), I.yaw += Be(V, -C * (I.turn || 5), C * (I.turn || 5));
 		}
 		function It(pt, C, V) {
 			let L = K.subVectors(jn[pt][1], jn[pt][0]).normalize();
@@ -19236,8 +19713,12 @@ var set_voiceOn = (v) => voiceOn = v;
 var set_enterKit = (v) => enterKit = v;
 var set_safeI = (v) => safeI = v;
 // src/people/animate.js
-var lift = null, side = -1, aside = null;
+var lift = null, side = -1, aside = null, post = null;
 var END = 9e3;
+var stand$1 = (q) => {
+	post = q;
+	if (!PACED) go(trainer, [q], faceTo(...q, 0, 0));
+};
 var nowX = () => lift.c.x + st[lift.id].off.x, reach = () => lift.s.x / 2 + 700, beside = (n) => Math.max(-9e3, Math.min(END, nowX() + side * (reach() + (n - 1) * 900)));
 var clear = (x, z) => {
 	const { c, s, from, to } = lift, far = taken ? 1250 : 450;
@@ -19260,67 +19741,106 @@ late.stepAside = (x, z, half) => {
 	const far = (q) => Math.abs(q[0] - x), q = spots().filter((q) => far(q) > half + 1500).sort((p, q) => far(p) - far(q))[0] || [x > 0 ? -9e3 : 8500, OBS[1]];
 	if (aside && aside[0] === q[0]) return;
 	aside = q;
-	go(trainer, [q], faceTo(...q, 0, 0));
+	stand$1(q);
 };
 function watchLift() {
-	const next = taken || (PACED && job && job.lift ? job.carry || (jobs.find((j) => j.carry) || {}).carry || null : null);
+	const next = PACED || taken ? load$1() : null;
 	if (next === lift) return;
 	lift = next;
 	if (lift) {
 		const a = lift.c.x + lift.from.x, b = lift.c.x + lift.to.x, r = reach() + 900, left = Math.min(a, b) - r + END, right = END - Math.max(a, b) - r;
 		side = left >= 0 || left >= right ? -1 : 1;
+		if (PACED && left >= 0 && right >= 0) side = pxz(tech1)[0] > (a + b) / 2 ? 1 : -1;
 	}
 	if (view_mode !== "shop" || window.walking) {
-		aside = null;
+		aside = post = null;
 		return;
 	}
 	let to = lift && !clear(...OBS) ? spots().sort((p, q) => Math.abs(p[0] - OBS[0]) - Math.abs(q[0] - OBS[0]))[0] : null;
-	if (to || aside && !lift) {
-		const q = to || OBS;
-		go(trainer, [q], faceTo(...q, 0, 0));
-	}
+	if (to || aside && !lift) stand$1(to || OBS);
 	aside = to || (lift ? aside : null);
+	if (PACED && post && send(trainer, ...post, faceTo(...post, 0, 0)) && !lift) post = null;
 }
 var ht = 0, pz = PEND.z, px = PEND.x;
 var tmp = new THREE.Vector3(), draw0 = drawCrane;
+var POST = [5300, -5750], HAND = 430, HOLDER = W3(PEND.x, 1280, PEND.z), grip = W3(0, 0, 0);
+var inHand = 0, ready$1 = null;
+var ease = (k) => k * k * (3 - 2 * k), off = (q, x, z) => {
+	const h = pxz(q);
+	return Math.hypot(h[0] - x, h[1] - z);
+};
+function holdRemote() {
+	const s = tech1.st, c = Math.cos(s.yaw), n = Math.sin(s.yaw), k = ease(inHand);
+	grip.set(s.pos.x * 1e3 + c * HAND + n * 130, 1230, s.pos.z * 1e3 - n * HAND + c * 130);
+	pendant.position.lerpVectors(HOLDER, grip, k);
+	pendant.rotation.y = Math.atan2(-c, n) * k;
+	const { x, y, z } = pendant.position;
+	stretch(pendC, W3(x, 6300, z), W3(x, y + 220, z));
+	s.hand = inHand ? [null, W3(x - c * 165, y - 10, z + n * 165)] : [null, null];
+	s.grip = [0, inHand];
+}
+var keepUp = (q) => {
+	const s = q.st;
+	s.speed = s.path.length === 1 ? Math.max(.6, Math.min(1.7, 2.2 * Math.hypot(s.path[0].x - s.pos.x, s.path[0].z - s.pos.z))) : 1.7;
+};
+function crew(dt, moving, p) {
+	const parked = !moving && p.distanceTo(PARK) < 60, going = !lift && !craneHold && !!(job || jobs.length), atPost = off(tech1, ...POST) < 250;
+	const want = parked ? 0 : 1;
+	if (inHand > 0 && inHand < 1 || atPost) inHand = Math.max(0, Math.min(1, inHand + Math.sign(want - inHand) * dt / .6));
+	const back = parked || going || inHand < 1, x = lift ? beside(2) : p.x + (p.x > -6e3 ? -1500 : 1500), to = back ? POST : [Math.max(-9e3, Math.min(END, x)), AISLE - 50], see = lift ? W3(lift.c.x + st[lift.id].off.x, 0, lift.c.z + st[lift.id].off.z) : p;
+	let here = true;
+	if (!late.walker) here = send(tech1, ...to, back ? faceTo(...POST, PEND.x, PEND.z) : Math.atan2(-(see.z - tech1.st.pos.z * 1e3), see.x - tech1.st.pos.x * 1e3));
+	keepUp(tech1);
+	tech1.st.look = moving ? hook.position : null;
+	const A = window.procAt, mine = A && !(lift && A.z > 0);
+	const there = send(tech2, ...mine ? [A.x, A.z] : [lift ? beside(1) : job && job.carry ? Math.max(-6e3, Math.min(6e3, p.x - 1300)) : 1400, AISLE], mine ? faceTo(A.x, A.z, A.cx, A.cz) : Math.PI / 2);
+	keepUp(tech2);
+	tech2.st.look = moving ? hook.position : null;
+	ready$1 = lift && here && !back && (there || mine) ? lift : null;
+	holdRemote();
+}
+late.crewReady = (c) => ready$1 === c;
+if (PACED) {
+	tech1.st.after = holdRemote;
+	tech1.st.turn = tech2.st.turn = 2.5;
+}
 function people(dt) {
 	ht += dt;
 	watchLift();
 	const moving = !!(job || jobs.length || taken || craneHold), p = crane.pos;
-	const parked = !moving && p.distanceTo(PARK) < 60;
-	const wx = parked ? PEND.x : lift ? beside(2) : Math.max(-9e3, Math.min(9e3, p.x)), wz = parked ? PEND.z : AISLE + 420;
-	{
-		let d = (wx - px) * Math.min(1, dt * (parked ? 2.2 : 4));
-		if (PACED && !parked && Math.abs(pz - wz) < 60) d = Math.max(-1600 * dt, Math.min(1600 * dt, d));
-		px += d;
-	}
-	pz += (wz - pz) * Math.min(1, dt * (parked ? 2.2 : 4));
-	pendant.position.set(px, 1280, pz);
-	stretch(pendC, W3(px, 6300, pz), W3(px, 1500, pz));
-	const want = parked ? [5300, -5750] : [px - 60, pz - 470], here = pxz(tech1);
-	if (!late.walker && Math.hypot(want[0] - here[0], want[1] - here[1]) > 130) go(tech1, parked && here[1] > 0 ? [[6e3, AISLE], want] : !parked && here[1] < 0 && here[0] > 4500 ? [[6e3, AISLE], want] : [want], faceTo(...want, px, pz));
-	tech1.st.hand = moving ? [null, W3(px - 10, 1270, pz - 70)] : [null, null];
-	tech1.st.grip = [0, moving ? 1 : 0];
-	tech1.st.look = moving ? hook.position : null;
-	const lx = lift ? beside(1) : job && job.carry ? Math.max(-6e3, Math.min(6e3, p.x - 1300)) : 1400, h2 = pxz(tech2);
-	const A = window.procAt;
-	if (A && !(lift && A.z > 0)) {
-		if (Math.hypot(h2[0] - A.x, h2[1] - A.z) > 200) {
-			const f = faceTo(A.x, A.z, A.cx, A.cz), via = h2[1] < 0 !== A.z < 0 ? [
-				[6200, h2[1] < 0 ? -2700 : AISLE],
-				[6200, A.z < 0 ? -2700 : AISLE],
-				[A.x, A.z]
-			] : [[A.x, A.z]];
-			if (!tech2.st.goal || tech2.st.goal !== A.x + "," + A.z) {
-				tech2.st.goal = A.x + "," + A.z;
-				go(tech2, via, f);
+	if (PACED) crew(dt, moving, p);
+	else {
+		const parked = !moving && p.distanceTo(PARK) < 60;
+		const wx = parked ? PEND.x : lift ? beside(2) : Math.max(-9e3, Math.min(9e3, p.x)), wz = parked ? PEND.z : AISLE + 420;
+		px += (wx - px) * Math.min(1, dt * (parked ? 2.2 : 4));
+		pz += (wz - pz) * Math.min(1, dt * (parked ? 2.2 : 4));
+		pendant.position.set(px, 1280, pz);
+		stretch(pendC, W3(px, 6300, pz), W3(px, 1500, pz));
+		const want = parked ? [5300, -5750] : [px - 60, pz - 470], here = pxz(tech1);
+		if (!late.walker && Math.hypot(want[0] - here[0], want[1] - here[1]) > 130) go(tech1, parked && here[1] > 0 ? [[6e3, AISLE], want] : !parked && here[1] < 0 && here[0] > 4500 ? [[6e3, AISLE], want] : [want], faceTo(...want, px, pz));
+		tech1.st.hand = moving ? [null, W3(px - 10, 1270, pz - 70)] : [null, null];
+		tech1.st.grip = [0, moving ? 1 : 0];
+		tech1.st.look = moving ? hook.position : null;
+		const lx = lift ? beside(1) : job && job.carry ? Math.max(-6e3, Math.min(6e3, p.x - 1300)) : 1400, h2 = pxz(tech2);
+		const A = window.procAt;
+		if (A && !(lift && A.z > 0)) {
+			if (Math.hypot(h2[0] - A.x, h2[1] - A.z) > 200) {
+				const f = faceTo(A.x, A.z, A.cx, A.cz), via = h2[1] < 0 !== A.z < 0 ? [
+					[6200, h2[1] < 0 ? -2700 : AISLE],
+					[6200, A.z < 0 ? -2700 : AISLE],
+					[A.x, A.z]
+				] : [[A.x, A.z]];
+				if (!tech2.st.goal || tech2.st.goal !== A.x + "," + A.z) {
+					tech2.st.goal = A.x + "," + A.z;
+					go(tech2, via, f);
+				}
 			}
+		} else {
+			tech2.st.goal = null;
+			if (Math.abs(h2[0] - lx) > 300) go(tech2, [[lx, AISLE]], Math.PI / 2);
 		}
-	} else {
-		tech2.st.goal = null;
-		if (Math.abs(h2[0] - lx) > 300) go(tech2, [[lx, AISLE]], Math.PI / 2);
+		tech2.st.look = moving ? hook.position : null;
 	}
-	tech2.st.look = moving ? hook.position : null;
 	trainer.st.look = view_mode === "tools" ? cam.position : moving ? hook.position : view_mode === "crane" ? cam.position : null;
 	[
 		trainer,
@@ -19355,6 +19875,7 @@ window.crew = {
 	tech1,
 	tech2,
 	crane,
+	floor: loaderFloor,
 	beside: (n) => lift ? beside(n) : NaN,
 	carrying: () => !!(job && job.carry && !job.carry.jack)
 };
@@ -24439,7 +24960,7 @@ function crossing(job) {
 	if (z < 2300) return;
 	walked = true;
 	late.walker = tech1;
-	go(tech1, [[x, z]], faceTo(x, z, (c[0] + off[0]) * 1e3, (c[2] + off[2]) * 1e3));
+	send(tech1, x, z, faceTo(x, z, (c[0] + off[0]) * 1e3, (c[2] + off[2]) * 1e3), []);
 }
 if (PACED) {
 	late.canLift = (id) => !!facts("loader", key(id)) && (!inside.has(id) || HOODU.includes(id));
@@ -27683,11 +28204,16 @@ function free(root) {
 }
 function build(key) {
 	if (!builders[key] || open.has(key)) return;
-	const scope = makeScope(), bay = {
+	const scope = makeScope(), place = campusAPI.PL.find((p) => p.key === key), bay = {
 		scope,
 		root: null
 	}, before = new Set(scene.children);
 	open.set(key, bay);
+	scope.at = [
+		place.cx,
+		0,
+		place.cz
+	];
 	try {
 		bay.root = builders[key](scope);
 	} catch (e) {
@@ -27700,7 +28226,7 @@ function build(key) {
 		throw e;
 	}
 	dresser(bay.root);
-	breathe(bay.root, scope, window.hallRoots, campusAPI.PL.find((p) => p.key === key), 22e3, 17e3);
+	breathe(bay.root, scope, window.hallRoots, place, 22e3, 17e3);
 	scope.onLeave(((id) => () => clearTimeout(id))(setTimeout(() => checkLook(renderer), 2500)));
 	const looks = campusAPI.looks();
 	if (drawnAt.has(key) && drawnAt.get(key) !== looks) bay.root.traverse((o) => {
@@ -33612,6 +34138,7 @@ function face(person, seed, smile = 0) {
 			T.update = (dt, t) => {
 				eaUpdate(dt, t);
 				const st = T.st, p = T.root.position;
+				if (st.after) st.after();
 				if (me.root.visible && !T.root.visible) me.free();
 				me.root.visible = T.root.visible;
 				const d = Math.hypot(p.x - last.x, p.z - last.z);
@@ -33653,7 +34180,19 @@ function face(person, seed, smile = 0) {
 			}
 		}
 		const inClean = (q) => q[0] < -35200 && q[1] > -16900 && q[1] < -9300;
-		function path(a, b) {
+		function path(a, b, floor) {
+			const P = way(a, b);
+			if (!floor) return P;
+			const L = [];
+			let at = a;
+			P.forEach((q, i) => {
+				const part = floor.route(at, q, { exact: i === P.length - 1 });
+				L.push(...part);
+				at = L[L.length - 1];
+			});
+			return L;
+		}
+		function way(a, b) {
 			for (const h of window.PATHS) {
 				const r = h(a, b);
 				if (r) return r;
@@ -33669,7 +34208,7 @@ function face(person, seed, smile = 0) {
 			P.push(b);
 			return P;
 		}
-		function agent(person, jobsOf, assist) {
+		function agent(person, jobsOf, assist, floor) {
 			const work = V3();
 			let jobs = null, placed = false, last = null, i = 0, t = 0, way = null, helping = false, yaw = 0, hw = 0;
 			const pos = [0, 0], hold = [V3(), V3()];
@@ -33686,14 +34225,15 @@ function face(person, seed, smile = 0) {
 				person,
 				box,
 				rest() {
-					jobs = jobsOf = assist = null;
+					jobs = jobsOf = assist = floor = null;
 					way = null;
 					helping = false;
 					hw = 0;
 				},
-				resume(newJobs, newAssist) {
+				resume(newJobs, newAssist, newFloor) {
 					jobsOf = newJobs;
 					assist = newAssist;
+					floor = newFloor;
 					if (!placed) return;
 					jobs = jobsOf();
 					const n = i % jobs.length;
@@ -33736,7 +34276,7 @@ function face(person, seed, smile = 0) {
 						if (!A) t = 0;
 					}
 					if (!way) {
-						way = path(pos, j.at);
+						way = path(pos, j.at, floor);
 						if (helping && Math.hypot(j.at[0] - pos[0], j.at[1] - pos[1]) > 5e3) {
 							pos[0] = j.at[0];
 							pos[1] = j.at[1];
@@ -33745,7 +34285,7 @@ function face(person, seed, smile = 0) {
 						way.to = j.at.join();
 					}
 					if (way.to !== j.at.join()) {
-						way = path(pos, j.at);
+						way = path(pos, j.at, floor);
 						way.to = j.at.join();
 					}
 					const near = Math.hypot(trainer.st.pos.x * 1e3 - pos[0], trainer.st.pos.z * 1e3 - pos[1]) < 600;
@@ -34024,19 +34564,35 @@ function face(person, seed, smile = 0) {
 				hse.update(dt);
 			}
 		};
+		const floorOf = (scope) => {
+			if (!PACED || !scope.root) return null;
+			if (!scope.floor) {
+				const b = new THREE.Vector3(...scope.at);
+				scope.floor = new Floor({
+					x0: b.x - 12e3,
+					x1: b.x + 12e3,
+					z0: b.z - 9200,
+					z1: b.z + 9200
+				});
+				scope.floor.draw(scope.root);
+				for (const r of window.hallRoots || []) if (r) scope.floor.draw(r);
+			}
+			return scope.floor;
+		};
 		const work = (scope, key, jobs, assist) => {
 			const later = ready(key);
 			if (later) return later.then(() => {
 				if (!scope.dead) work(scope, key, jobs, assist);
 			});
 			let A = known.get(key);
+			const floor = floorOf(scope);
 			if (!A) {
 				const q = make(key);
-				known.set(key, A = agent(q, jobs, assist));
+				known.set(key, A = agent(q, jobs, assist, floor));
 				dress(q.root);
 			} else {
 				human.add(A.person.root);
-				A.resume(jobs, assist);
+				A.resume(jobs, assist, floor);
 			}
 			techs[key] = A;
 			working.add(A);
@@ -34210,7 +34766,7 @@ var kept$2 = {
 };
 function buildHydraulics(scope) {
 	const { requestAnimationFrame, setInterval } = scope;
-	const root = new THREE.Group(), ITEMS = [], OB = scope.obstacles;
+	const root = scope.root = new THREE.Group(), ITEMS = [], OB = scope.obstacles;
 	scene.add(root);
 	target(root, ITEMS, OB);
 	station({
@@ -37489,7 +38045,7 @@ function buildEngines(scope) {
 	st_("#8a6a45", .8, 0);
 	const TOP = st_("#8f969c", .4, .8);
 	st_("#151515", .85, 0);
-	const root = new THREE.Group();
+	const root = scope.root = new THREE.Group();
 	scene.add(root);
 	const box = (w, h, d, m, x, y, z, par = root) => {
 		const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
@@ -38463,7 +39019,7 @@ function buildDrivetrain(scope) {
 	st_("#8a6a45", .8, 0);
 	const TOP = st_("#8f969c", .4, .8);
 	st_("#151515", .85, 0);
-	const root = new THREE.Group();
+	const root = scope.root = new THREE.Group();
 	scene.add(root);
 	const box = (w, h, d, m, x, y, z, par = root) => {
 		const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
