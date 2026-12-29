@@ -549,7 +549,7 @@ function part(id, n, en, pn, pg, f, parent) {
 	PARTS.push(o);
 	return o;
 }
-var V$3 = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+var V$4 = (x, y, z = 0) => new THREE.Vector3(x, y, z);
 var loader$1 = new THREE.Group();
 scene.add(loader$1);
 var rear = new THREE.Group(), front = new THREE.Group();
@@ -605,7 +605,7 @@ function boss(g, x, y, z0, z1, R, r, mat = YEL$1) {
 	]], 6);
 }
 // src/core/floor.js
-var CELL$1 = 100, LOW$2 = 150, HIGH$1 = 1850;
+var CELL$1 = 100, LOW$3 = 150, HIGH$1 = 1850;
 /** The room a standing place should have around the middle of a person. */
 var ROOM = 330, TIGHT = 240, BODY = 180;
 /** What a square costs, by how far away the nearest thing is: people keep their distance, squeeze past if they must, and walk through something only if there is no other way at all. */
@@ -636,7 +636,7 @@ var Floor = class {
 		const b = new THREE.Box3(), m = new THREE.Matrix4();
 		const one = (o, w) => {
 			b.copy(o.geometry.boundingBox).applyMatrix4(w);
-			if (b.max.y > LOW$2 && b.min.y < HIGH$1 && b.max.x > this.x0 && b.min.x < this.x0 + this.nx * CELL$1 && b.max.z > this.z0 && b.min.z < this.z0 + this.nz * CELL$1) this.mesh(o.geometry, w);
+			if (b.max.y > LOW$3 && b.min.y < HIGH$1 && b.max.x > this.x0 && b.min.x < this.x0 + this.nx * CELL$1 && b.max.z > this.z0 && b.min.z < this.z0 + this.nz * CELL$1) this.mesh(o.geometry, w);
 		};
 		const go = (o) => {
 			if (!o.visible || skip.has(o) || o.isSkinnedMesh || o.userData.still) return;
@@ -664,7 +664,7 @@ var Floor = class {
 		}
 		for (let t = 0; t + 2 < n; t += 3) {
 			const a = (I ? I[t] : t) * 3, b = (I ? I[t + 1] : t + 1) * 3, c = (I ? I[t + 2] : t + 2) * 3, ay = V[a + 1], by = V[b + 1], cy = V[c + 1];
-			if (ay < LOW$2 && by < LOW$2 && cy < LOW$2 || ay > HIGH$1 && by > HIGH$1 && cy > HIGH$1) continue;
+			if (ay < LOW$3 && by < LOW$3 && cy < LOW$3 || ay > HIGH$1 && by > HIGH$1 && cy > HIGH$1) continue;
 			const x = Math.floor(V[a]), z = Math.floor(V[a + 2]);
 			if (Math.floor(V[b]) === x && Math.floor(V[c]) === x && Math.floor(V[b + 2]) === z && Math.floor(V[c + 2]) === z) {
 				if (x >= 0 && z >= 0 && x < this.nx && z < this.nz) this.fixed[z * this.nx + x] = 1;
@@ -687,7 +687,7 @@ var Floor = class {
 					V[c + 2]
 				]
 			];
-			if (Math.min(ay, by, cy) < LOW$2) F = cut(F, LOW$2, 1);
+			if (Math.min(ay, by, cy) < LOW$3) F = cut(F, LOW$3, 1);
 			if (Math.max(ay, by, cy) > HIGH$1) F = cut(F, HIGH$1, -1);
 			if (F.length) this.face(F);
 		}
@@ -1533,7 +1533,7 @@ var PINS = {};
 		add(h, new THREE.BoxGeometry(r * .9, r * 2.9, 16), DRK, 0, r * .55, len / 2 + 46);
 		cz(h, 0, r * 1.6, len / 2 + 62, r * .28, 20, STL, 6);
 		cz(h, 0, 0, len / 2 + 52, 11, 26, brs, 8);
-		o.ax = axis === "y" ? V$3(0, len + 90, 0) : V$3(0, 0, s * (len + 90));
+		o.ax = axis === "y" ? V$4(0, len + 90, 0) : V$4(0, 0, s * (len + 90));
 		PINS[id] = {
 			L: letter,
 			sup: d[3]
@@ -1613,7 +1613,7 @@ function pose() {
 	tiltC.set(T0, s.g, 0);
 	front.updateMatrixWorld(true);
 	steerC.forEach((c, i) => {
-		const z = i ? 620 : -620, a = V$3(-950, 1180, i ? 640 : -640), d = V$3(330, 1180, z).applyMatrix4(front.matrixWorld).clone().sub(a), L = d.length();
+		const z = i ? 620 : -620, a = V$4(-950, 1180, i ? 640 : -640), d = V$4(330, 1180, z).applyMatrix4(front.matrixWorld).clone().sub(a), L = d.length();
 		c.g.position.copy(a);
 		c.g.rotation.set(0, Math.atan2(-d.z, d.x), 0);
 		c.g.children[1].position.x = L;
@@ -1623,7 +1623,7 @@ var set_cur = (v) => cur = v;
 // src/machines/966h/fittings.js
 var PERF = M(9073158, .5, .7), RUB$1 = M(1908256, .05, .9), RED$1 = M(0xc62a20, .3, .45), BAR = M(2369066, .55, .4);
 var tube = (g, pts, r, mat = BAR) => {
-	const v = pts.map((p) => V$3(p[0], p[1], p[2])), c = new THREE.CurvePath();
+	const v = pts.map((p) => V$4(p[0], p[1], p[2])), c = new THREE.CurvePath();
 	let prev = v[0];
 	for (let i = 1; i < v.length; i++) if (i < v.length - 1) {
 		const R = Math.min(80, v[i].distanceTo(v[i - 1]) / 2, v[i].distanceTo(v[i + 1]) / 2), a = v[i].clone().add(v[i - 1].clone().sub(v[i]).setLength(R)), b = v[i].clone().add(v[i + 1].clone().sub(v[i]).setLength(R));
@@ -12161,9 +12161,9 @@ var DT = (function(host, frame, frontG) {
 		s * W(CY(py))
 	];
 	const beam = (g, a, b, t, mat = BLK, t2 = t) => {
-		const A = V$3(...a), B = V$3(...b), d = B.clone().sub(A), L = d.length();
+		const A = V$4(...a), B = V$4(...b), d = B.clone().sub(A), L = d.length();
 		const m = add(g, new THREE.BoxGeometry(L + t * .6, t, t2), mat, (A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2);
-		m.quaternion.setFromUnitVectors(V$3(1, 0, 0), d.normalize());
+		m.quaternion.setFromUnitVectors(V$4(1, 0, 0), d.normalize());
 		return m;
 	};
 	const GL = new THREE.MeshStandardMaterial({
@@ -12481,7 +12481,7 @@ var DT = (function(host, frame, frontG) {
 	}
 	{
 		const o = part("wip", "مساحات الزجاج", "WIPER GP-WINDOW", "257-2016", "591–593", "مساحات كهربا للزجاج الأمامي والخلفي مع رشاش مية.", rear);
-		const by = CY(845), ty = CY(468), n = V$3(CX(762) - CX(690), by - ty, 0).normalize(), piv = new THREE.Group();
+		const by = CY(845), ty = CY(468), n = V$4(CX(762) - CX(690), by - ty, 0).normalize(), piv = new THREE.Group();
 		piv.position.set(CX(762) + 30, by + 60, 0);
 		o.g.add(piv);
 		piv.rotation.z = Math.atan2(-n.y, -n.x) - E / 2;
@@ -12531,8 +12531,8 @@ var DT = (function(host, frame, frontG) {
 			0
 		], 45, STL);
 		const r = add(o.g, new THREE.TorusGeometry(230, 26, 12, 40), BLK, -648, 2660, 0);
-		const ax = V$3(-.32, .95, 0).normalize();
-		r.quaternion.setFromUnitVectors(V$3(0, 0, 1), ax);
+		const ax = V$4(-.32, .95, 0).normalize();
+		r.quaternion.setFromUnitVectors(V$4(0, 0, 1), ax);
 		for (const a of [
 			90,
 			210,
@@ -14205,6 +14205,631 @@ function rubbed(g, W, H) {
 	g.fillStyle = "rgba(141,138,131,.6)";
 	for (let i = 0; i < W * H / 260; i++) g.fillRect(rnd() * W, rnd() * H, 1 + rnd() * 4, 1 + rnd() * 2);
 }
+// src/core/pace.js
+var CARRY = {
+	side: 1e3,
+	up: 600
+}, EMPTY = {
+	side: 1600,
+	up: 1200
+};
+var PACED = !window.OLD_PACE;
+/** Seconds from a to b at the highest speed. */
+var need = (a, b, loaded) => {
+	const most = loaded ? CARRY : EMPTY;
+	return Math.max(Math.hypot(b.x - a.x, b.z - a.z) / most.side, Math.abs(b.y - a.y) / most.up);
+};
+var ease$2 = (k) => k * k * (3 - 2 * k);
+/** Time for one straight move that starts and stops softly (its middle is 1.5 times as fast as its average). At least dur. */
+var legTime = (a, b, dur, loaded) => PACED ? Math.max(dur, 1.5 * need(a, b, loaded)) : dur;
+/**
+* Time for a movement along any path. at(k) puts everything in place for progress k from 0 to 1 and returns where the load is.
+* loaded(k): whether the crane carries it then. Returns dur, and k(t): how far along it is after t seconds. At least dur.
+*/
+function plan(at, dur, loaded = () => true) {
+	if (!PACED) return {
+		dur,
+		k: (t) => Math.max(0, Math.min(1, t / dur))
+	};
+	const N = 80, times = [0];
+	let p = null;
+	for (let i = 0; i <= N; i++) {
+		const { x, y, z } = at(i / N), q = {
+			x,
+			y,
+			z
+		};
+		if (p) times.push(times[i - 1] + Math.max(dur / N, need(p, q, loaded((i - .5) / N))));
+		p = q;
+	}
+	return {
+		dur: times[N],
+		k(t) {
+			if (t <= 0) return 0;
+			if (t >= times[N]) return 1;
+			let i = 1;
+			while (times[i] < t) i++;
+			return (i - 1 + (t - times[i - 1]) / (times[i] - times[i - 1])) / N;
+		}
+	};
+}
+/** The empty hook's way from its parking place to the load: along the beam first, then down. */
+function trip(park, load) {
+	const over = {
+		x: load.x,
+		y: park.y,
+		z: load.z
+	}, a = legTime(park, over, 0, false), b = legTime(over, load, 0, false), v = new THREE.Vector3();
+	return {
+		dur: a + b,
+		at: (t) => t < a ? v.lerpVectors(park, over, ease$2(Math.max(0, t) / a)) : b ? v.lerpVectors(over, load, ease$2(Math.min(1, (t - a) / b))) : v.copy(load)
+	};
+}
+/**
+* One lift at a training stand: the hook comes, the part goes its way, the hook goes back.
+* stand: { hook, hookAt, park }. run(k) puts the part in place, load() tells where it is. step(t) returns true when all is done.
+*/
+var StandLift = class {
+	constructor(stand, run, load, dur) {
+		let first = null, last = null;
+		const at = (k) => {
+			run(k);
+			if (k > 0 && k < 1) {
+				last = stand.hook.position.clone();
+				first = first || last;
+			}
+			return load();
+		};
+		this.way = plan(at, dur);
+		run(0);
+		this.run = run;
+		this.stand = stand;
+		if (PACED) {
+			this.come = trip(stand.park, first);
+			this.go = trip(stand.park, last);
+		} else this.come = this.go = { dur: 0 };
+	}
+	step(t) {
+		const { way, come, go, stand, run } = this;
+		if (t < come.dur) {
+			run(0);
+			stand.hookAt(come.at(t));
+			return false;
+		}
+		t -= come.dur;
+		if (t < way.dur) {
+			run(way.k(t));
+			return false;
+		}
+		t -= way.dur;
+		run(1);
+		if (t < go.dur) {
+			stand.hookAt(go.at(go.dur - t));
+			return false;
+		}
+		return true;
+	}
+};
+/**
+* Where the technician of a training stand walks during a lift: beside the stand while the part goes up, then along with it to the
+* table, always a metre to the right of it and never under it: walking behind it, the technician goes no faster than the load. who: the technician. p: the part. fwd: off or back on. from, to: the part of the way
+* that goes sideways. wide, deep: how far to the right of the stand and in front of it is free.
+*/
+function walkWith(who, S, p, fwd, from, to, wide, deep) {
+	const k = S.hand ? .5 : S.state()[1], table = fwd ? k > from : k >= to, off = Math.max(p.s.x, p.s.z) / 2 + 1e3;
+	if (S.hand) {
+		S.hand.who = Object.keys(window.techs).find((q) => window.techs[q] === who);
+		return {
+			at: [Math.round(Math.max(p.slot.x + off, S.X + wide) + S.hand.back), S.front - S.side * 420],
+			face: () => p.cur,
+			anim: "idle"
+		};
+	}
+	const at = table ? [Math.round(p.slot.x + off), S.front - S.side * 420] : [S.X + wide, S.cz + S.side * deep], room = who.pos[0] - p.cur.x - off + 1e3;
+	return {
+		at,
+		face: () => p.cur,
+		anim: "idle",
+		pace: k > 0 && k < 1 && at[0] < who.pos[0] ? Math.max(0, Math.min(1.15, (room - 350) / 450)) : 1.15
+	};
+}
+/** A technician's job that lasts as long as its lift takes. run and at as for plan(). The time is worked out when it starts. */
+function liftJob(job, dur, run, at, loaded) {
+	if (!PACED) return {
+		...job,
+		dur,
+		tick: run
+	};
+	let way = null;
+	const get = () => way || (way = plan((k) => {
+		run(k);
+		return at();
+	}, dur, loaded));
+	return Object.defineProperty({
+		...job,
+		tick: (k) => run(k <= 0 || k >= 1 ? k : get().k(k * get().dur))
+	}, "dur", {
+		get: () => get().dur,
+		enumerable: true
+	});
+}
+var offers = /* @__PURE__ */ new Map();
+var button = null;
+function offerSkip(who, finish) {
+	if (!PACED || !finish && !offers.has(who)) return;
+	if (finish) offers.set(who, finish);
+	else offers.delete(who);
+	if (!button) {
+		const css = document.createElement("style");
+		css.textContent = "#skipLift{position:absolute;left:50%;transform:translateX(-50%);top:54px;z-index:6;font:700 15px system-ui,Tahoma,sans-serif;background:#1e8e4a;color:#fff;border:2px solid #fff;border-radius:22px;padding:10px 18px;min-height:44px;cursor:pointer;white-space:nowrap}#skipLift[hidden]{display:none}";
+		document.head.appendChild(css);
+		button = document.createElement("button");
+		button.id = "skipLift";
+		button.textContent = "⏩ خلّص الحركة على طول";
+		button.onclick = () => [...offers.values()].forEach((f) => f());
+		$("#view").appendChild(button);
+	}
+	button.hidden = !offers.size;
+}
+// src/core/crane/field.js
+var FLOOR = 0, FLAT_THINGS = .04, NONE = 1e9;
+/** Where the corners of a mesh are in the world, in metres. */
+function corners(o, m) {
+	const P = o.geometry.attributes.position, from = P.isInterleavedBufferAttribute ? P.data : P, A = from.array, step = P.isInterleavedBufferAttribute ? from.stride : P.itemSize, at = P.offset || 0, e = m.elements, V = new Float32Array(P.count * 3);
+	for (let i = 0, k = at, j = 0; i < P.count; i++, k += step) {
+		const x = A[k], y = A[k + 1], z = A[k + 2];
+		V[j++] = (e[0] * x + e[4] * y + e[8] * z + e[12]) / 1e3;
+		V[j++] = (e[1] * x + e[5] * y + e[9] * z + e[13]) / 1e3;
+		V[j++] = (e[2] * x + e[6] * y + e[10] * z + e[14]) / 1e3;
+	}
+	return V;
+}
+/** Calls put(cell, height) for every cell that a mesh covers. grid: { x0, z0, nx, nz, cell }. */
+function cover(o, m, grid, put, each) {
+	const V = corners(o, m), I = o.geometry.index && o.geometry.index.array, n = I ? I.length : V.length / 3, { x0, z0, nx, nz, cell } = grid;
+	const mark = (x, z, y) => {
+		const i = Math.floor(x), k = Math.floor(z);
+		if (i >= 0 && k >= 0 && i < nx && k < nz) put(k * nx + i, y);
+	};
+	const edge = (ax, ay, az, bx, by, bz) => {
+		const s = Math.ceil(Math.max(Math.abs(bx - ax), Math.abs(bz - az)) * 1.5);
+		if (s > 4e3) return;
+		for (let i = 0; i <= s; i++) {
+			const f = s ? i / s : 0;
+			mark(ax + (bx - ax) * f, az + (bz - az) * f, ay + (by - ay) * f);
+		}
+	};
+	for (let t = 0; t + 2 < n; t += 3) {
+		const a = (I ? I[t] : t) * 3, b = (I ? I[t + 1] : t + 1) * 3, c = (I ? I[t + 2] : t + 2) * 3, ay = V[a + 1], by = V[b + 1], cy = V[c + 1];
+		if (each) each(V, a, b, c);
+		const ax = (V[a] - x0) / cell, az = (V[a + 2] - z0) / cell, bx = (V[b] - x0) / cell, bz = (V[b + 2] - z0) / cell, cx = (V[c] - x0) / cell, cz = (V[c + 2] - z0) / cell;
+		const u0 = Math.min(ax, bx, cx), u1 = Math.max(ax, bx, cx), w0 = Math.min(az, bz, cz), w1 = Math.max(az, bz, cz);
+		if (u1 < 0 || w1 < 0 || u0 > nx || w0 > nz) continue;
+		if (u1 - u0 < 1 && w1 - w0 < 1) {
+			mark(ax, az, ay);
+			mark(bx, bz, by);
+			mark(cx, cz, cy);
+			continue;
+		}
+		edge(ax, ay, az, bx, by, bz);
+		edge(bx, by, bz, cx, cy, cz);
+		edge(cx, cy, cz, ax, ay, az);
+		const det = (bx - ax) * (cz - az) - (cx - ax) * (bz - az);
+		if (Math.abs(det) < 1e-6) continue;
+		for (let k = Math.max(0, Math.floor(w0)); k <= Math.min(nz - 1, w1); k++) for (let i = Math.max(0, Math.floor(u0)); i <= Math.min(nx - 1, u1); i++) {
+			const px = i + .5 - ax, pz = k + .5 - az, u = (px * (cz - az) - (cx - ax) * pz) / det, v = ((bx - ax) * pz - px * (bz - az)) / det;
+			if (u >= 0 && v >= 0 && u + v <= 1) put(k * nx + i, ay + u * (by - ay) + v * (cy - ay));
+		}
+	}
+}
+/** Every drawn mesh under o that the grid could meet. skip: things that do not count. */
+function meshes(o, skip, list = []) {
+	if (!o.visible || skip.has(o) || o.isSkinnedMesh || o.userData.still) return list;
+	if (o.isMesh && o.geometry.attributes.position) list.push(o);
+	for (const c of o.children) meshes(c, skip, list);
+	return list;
+}
+var each = (o, f) => {
+	if (!o.isInstancedMesh) return f(o.matrixWorld);
+	const m = new THREE.Matrix4();
+	for (let i = 0; i < o.count; i++) {
+		o.getMatrixAt(i, m);
+		f(m.premultiply(o.matrixWorld));
+	}
+};
+var Load = class {
+	/** groups: the things that hang together. They stand where they are now; moved: how far that is from where they belong. */
+	constructor(groups, moved) {
+		const list = groups.flatMap((g) => {
+			g.updateWorldMatrix(true, true);
+			return meshes(g, /* @__PURE__ */ new Set());
+		}), box = new THREE.Box3(), b = new THREE.Box3();
+		for (const o of list) each(o, (m) => {
+			if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+			box.union(b.copy(o.geometry.boundingBox).applyMatrix4(m));
+		});
+		const lo = box.min.toArray().map((v) => v / 1e3), hi = box.max.toArray().map((v) => v / 1e3), s = hi.map((v, i) => v - lo[i]), cell = Math.max(.02, Math.max(s[0], s[2]) / 70);
+		this.cell = cell;
+		this.size = s;
+		const g = {
+			x0: lo[0],
+			z0: lo[2],
+			nx: Math.ceil(s[0] / cell) + 1,
+			nz: Math.ceil(s[2] / cell) + 1,
+			cell
+		}, low = new Float32Array(g.nx * g.nz).fill(NONE), high = new Float32Array(g.nx * g.nz).fill(-1e9);
+		let area = 0, x = 0, y = 0, z = 0;
+		const weigh = (V, a, b, c) => {
+			const ux = V[b] - V[a], uy = V[b + 1] - V[a + 1], uz = V[b + 2] - V[a + 2], vx = V[c] - V[a], vy = V[c + 1] - V[a + 1], vz = V[c + 2] - V[a + 2], q = Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 6;
+			area += q * 3;
+			x += q * (V[a] + V[b] + V[c]);
+			y += q * (V[a + 1] + V[b + 1] + V[c + 1]);
+			z += q * (V[a + 2] + V[b + 2] + V[c + 2]);
+		};
+		for (const o of list) each(o, (m) => cover(o, m, g, (i, h) => {
+			if (h < low[i]) low[i] = h;
+			if (h > high[i]) high[i] = h;
+		}, weigh));
+		const c = [
+			x / area,
+			y / area,
+			z / area
+		];
+		this.grid = g;
+		this.high = high;
+		this.moved = moved;
+		/** The balance point when the part is fitted, and how far the load reaches from it. */
+		this.com = c.map((v, i) => v - moved[i]);
+		this.half = Math.hypot(Math.max(hi[0] - c[0], c[0] - lo[0]), Math.max(hi[2] - c[2], c[2] - lo[2]));
+		this.reach = {
+			x: [lo[0] - c[0], hi[0] - c[0]],
+			y: [lo[1] - c[1], hi[1] - c[1]],
+			z: [lo[2] - c[2], hi[2] - c[2]]
+		};
+		const has = (i, k) => i >= 0 && k >= 0 && i < g.nx && k < g.nz && low[k * g.nx + i] < NONE, rim = (i, k) => [
+			[1, 0],
+			[-1, 0],
+			[0, 1],
+			[0, -1]
+		].some(([a, b]) => !has(i + a, k + b) && has(i - a, k - b) && has(i - 2 * a, k - 2 * b));
+		const X = [], Y = [], Z = [];
+		for (let k = 0; k < g.nz; k++) for (let i = 0; i < g.nx; i++) {
+			const h = low[k * g.nx + i];
+			if (h < NONE && !rim(i, k)) {
+				X.push(g.x0 + (i + .5) * cell - c[0]);
+				Y.push(h - c[1]);
+				Z.push(g.z0 + (k + .5) * cell - c[2]);
+			}
+		}
+		this.x = Float32Array.from(X);
+		this.y = Float32Array.from(Y);
+		this.z = Float32Array.from(Z);
+	}
+	/** The place on its upper side nearest to (x, z), all measured from the balance point. */
+	surface(x, z) {
+		const g = this.grid, c = this.com.map((v, i) => v + this.moved[i]);
+		let best = 1e9, at = null;
+		for (let k = 0; k < g.nz; k++) for (let i = 0; i < g.nx; i++) {
+			const h = this.high[k * g.nx + i];
+			if (h === -1e9) continue;
+			const px = g.x0 + (i + .5) * g.cell - c[0], pz = g.z0 + (k + .5) * g.cell - c[2], d = (px - x) ** 2 + (pz - z) ** 2;
+			if (d < best - 1e-9) {
+				best = d;
+				at = [
+					px,
+					h - c[1],
+					pz
+				];
+			}
+		}
+		return at;
+	}
+};
+var Field = class {
+	/**
+	* area: { x: [a, b], z: [a, b] }, where the load can go. ceiling: what is higher than this is not in the way.
+	* things: [{ o, name, skip }] to look at; skip: a Set of objects that do not count (the crane, the people, the load itself).
+	* A generator, because it takes a while. Use for (const _ of field.measure()) or a few steps in every picture.
+	*/
+	constructor(load, area, ceiling, things, skip) {
+		const cell = load.cell, x0 = area.x[0] - load.half - .1, z0 = area.z[0] - load.half - .1;
+		Object.assign(this, {
+			load,
+			ceiling,
+			things,
+			skip,
+			hit: "",
+			ready: false
+		});
+		this.grid = {
+			x0,
+			z0,
+			cell,
+			nx: Math.ceil((area.x[1] - x0 + load.half + .1) / cell),
+			nz: Math.ceil((area.z[1] - z0 + load.half + .1) / cell)
+		};
+	}
+	*measure() {
+		const g = this.grid, top = this.top = new Float32Array(g.nx * g.nz).fill(FLOOR), who = this.who = new Uint16Array(g.nx * g.nz), names = this.names = [""], b = new THREE.Box3(), x1 = g.x0 + g.nx * g.cell, z1 = g.z0 + g.nz * g.cell;
+		let n = 0;
+		for (const { o: root, name, skip = this.skip } of this.things) {
+			names.push(name);
+			const id = names.length - 1;
+			root.updateWorldMatrix(true, true);
+			for (const o of meshes(root, skip)) {
+				if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+				each(o, (m) => {
+					b.copy(o.geometry.boundingBox).applyMatrix4(m);
+					if (b.min.x / 1e3 > x1 || b.max.x / 1e3 < g.x0 || b.min.z / 1e3 > z1 || b.max.z / 1e3 < g.z0 || b.min.y / 1e3 > this.ceiling) return;
+					cover(o, m, g, (i, h) => {
+						if (h > top[i] && h > FLAT_THINGS && h < this.ceiling) {
+							top[i] = h;
+							who[i] = id;
+						}
+					});
+					n += o.geometry.attributes.position.count;
+				});
+				if (n > 4e3) {
+					n = 0;
+					yield;
+				}
+			}
+		}
+		this.ready = true;
+	}
+	/** How low the load can hang there, as `off` tells heights. Sets hit to the name of what it would meet. tilt: how it leans. */
+	low(dx, dz, tilt = FLAT) {
+		const { load: { com, x: X, y: Y, z: Z }, grid: { x0, z0, nx, nz, cell }, top } = this, sx = Math.sin(tilt.x), sz = Math.sin(tilt.z), ax = (com[0] + dx - x0) / cell, az = (com[2] + dz - z0) / cell;
+		let most = -1e9, at = -1;
+		for (let k = 0; k < X.length; k++) {
+			const i = Math.floor(ax + X[k] / cell), j = Math.floor(az + Z[k] / cell);
+			if (i < 0 || j < 0 || i >= nx || j >= nz) continue;
+			const q = j * nx + i, h = top[q] - Y[k] + X[k] * sx + Z[k] * sz;
+			if (h > most) {
+				most = h;
+				at = q;
+			}
+		}
+		this.hit = at < 0 ? "" : this.names[this.who[at]];
+		return most - com[1];
+	}
+	/** The highest thing at one place. */
+	above(x, z) {
+		const { x0, z0, nx, nz, cell } = this.grid, i = Math.floor((x - x0) / cell), k = Math.floor((z - z0) / cell);
+		return i < 0 || k < 0 || i >= nx || k >= nz ? 0 : this.top[k * nx + i];
+	}
+	/** Where the load would stand on the empty floor. */
+	get floor() {
+		return FLOOR - this.load.com[1] - this.load.reach.y[0];
+	}
+	/**
+	* The best way sideways from one place to another, as { need, stops }: how high the load has to hang, and the corners of the way.
+	* near: this close to the end nothing counts, because there the load goes down into its place.
+	*/
+	way(from, to, near) {
+		const dx = to[0] - from[0], dz = to[1] - from[1], d = Math.min(Math.abs(dx), Math.abs(dz)), slant = [from[0] + Math.sign(dx) * d, from[1] + Math.sign(dz) * d];
+		let best = null;
+		for (const [stops, ...more] of [
+			[[to], [slant, to]],
+			[[[to[0], from[1]], to]],
+			[[[from[0], to[1]], to]]
+		]) {
+			let need = -1e9, what = "";
+			for (const list of [stops, ...more]) {
+				let a = from;
+				for (const b of list) {
+					const r = this.along(a, b, to, near);
+					if (r.need > need) ({need, what} = r);
+					a = b;
+				}
+			}
+			if (!best || need < best.need - .15) best = {
+				need,
+				stops,
+				what
+			};
+		}
+		return best;
+	}
+	/** How high it has to hang between two places. With a hand's width to each side, because a load swings. */
+	along(a, b, to, near) {
+		const d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(d / (this.grid.cell * 2))), sx = d ? (b[1] - a[1]) / d * .08 : 0, sz = d ? -(b[0] - a[0]) / d * .08 : 0;
+		let need = -1e9, what = "";
+		for (let i = 0; i <= n; i++) {
+			const x = a[0] + (b[0] - a[0]) * i / n, z = a[1] + (b[1] - a[1]) * i / n;
+			if (Math.hypot(x - to[0], z - to[1]) < near) continue;
+			for (const s of i % 2 ? [0] : [
+				0,
+				-1,
+				1
+			]) {
+				const h = this.low(x + sx * s, z + sz * s);
+				if (h > need) {
+					need = h;
+					what = this.hit;
+				}
+			}
+		}
+		return {
+			need,
+			what
+		};
+	}
+};
+var FLAT = {
+	x: 0,
+	z: 0
+};
+// src/core/crane/sling.js
+var STEEP = 1.43, LEAST = 1, WIDE = 1300;
+/** Shafts have no eyes: they hang in fabric slings around the shaft, as their lesson says. By part, in the engine bay and in the loader. */
+var SHAFTS = /* @__PURE__ */ new Set([
+	"crank",
+	"cam",
+	"e_crank",
+	"e_cam"
+]);
+var LOOP = new THREE.TorusGeometry(1, .09, 8, 28);
+/** Puts a fabric loop around a shaft. at: a place on its upper side; y: the height of its middle; long: does it lie along x? */
+var loop = (mesh, at, y, long) => {
+	const r = at.y - y + 4;
+	mesh.geometry = LOOP;
+	mesh.position.set(at.x, y, at.z);
+	mesh.rotation.set(0, long ? Math.PI / 2 : 0, 0);
+	mesh.scale.set(r, r, 230);
+};
+var ease$1 = (k) => k * k * (3 - 2 * k), V$3 = (x, y, z) => new THREE.Vector3(x, y, z);
+/**
+* How to hang a part: { com, eyes, top } in mm. com: its balance point in the world now. eyes, top: the two eyes and the place where the slings meet, from the balance point.
+* shaft: it hangs in loops, between the webs where they are lowest. groups: what hangs together, where it stands now. room(com): how high above the balance point the slings may meet. Null when there is nothing to see of it.
+*/
+function hang(groups, room, shaft) {
+	const load = new Load(groups, [
+		0,
+		0,
+		0
+	]), { x, y, z } = load.reach;
+	if (!load.com.every(Number.isFinite)) return null;
+	const com = V$3(...load.com).multiplyScalar(1e3), most = room(com), long = x[1] - x[0] >= z[1] - z[0], [lo, hi] = long ? x : z, high = y[1] * 1e3 + 100;
+	for (let w = Math.min(.72 * Math.min(-lo, hi), WIDE / 1e3);; w *= .85) {
+		const on = (t) => V$3(...long ? load.surface(t, 0) : load.surface(0, t)).multiplyScalar(1e3), low = (t) => [
+			.8,
+			.85,
+			.9,
+			.95,
+			1,
+			1.05,
+			1.1
+		].map((k) => on(t * k)).filter((e) => e.y > 10).reduce((a, b) => b.y < a.y ? b : a, on(t));
+		const eyes = [-w, w].map((t) => {
+			const e = shaft ? low(t) : on(t);
+			if (shaft) e[long ? "z" : "x"] = 0;
+			else e.y += 20;
+			return e;
+		}), meet = (slope) => Math.max(high, ...eyes.map((e) => e.y + Math.hypot(e.x, e.z) * slope));
+		if (meet(LEAST) <= most || w < .05) return {
+			com,
+			eyes,
+			top: Math.max(meet(LEAST), Math.min(most, meet(STEEP))),
+			size: Math.max(...load.size) * 1e3,
+			shaft,
+			long
+		};
+	}
+}
+/** The two slings and the eyes, drawn while something hangs. stretch(mesh, a, b) puts a rope of length 1 between two places. */
+var Slings = class {
+	constructor(parent, stretch, legs) {
+		const mesh = (g, m) => {
+			const o = new THREE.Mesh(g, m);
+			o.castShadow = true;
+			o.visible = false;
+			parent.add(o);
+			return o;
+		}, blue = new THREE.MeshStandardMaterial({
+			color: 2056880,
+			roughness: .8,
+			metalness: 0
+		}), ring = new THREE.TorusGeometry(26, 7, 8, 24), green = new THREE.MeshStandardMaterial({
+			color: 4034381,
+			metalness: .4,
+			roughness: .45
+		});
+		this.stretch = stretch;
+		this.ring = ring;
+		this.look = [green, blue];
+		this.legs = legs || [0, 1].map(() => mesh(new THREE.CylinderGeometry(12, 12, 1, 8), blue));
+		this.eyes = [0, 1].map(() => mesh(ring, green));
+	}
+	/** from: where the slings meet. com: the balance point now. */
+	show(from, com, h) {
+		this.eyes.forEach((e, i) => {
+			e.position.copy(com).add(h.eyes[i]);
+			e.material = this.look[h.shaft ? 1 : 0];
+			if (h.shaft) loop(e, e.position.clone(), com.y, h.long);
+			else {
+				e.geometry = this.ring;
+				e.rotation.set(0, 0, 0);
+				e.scale.setScalar(Math.max(.45, Math.min(1.6, h.size / 900)));
+			}
+			this.stretch(this.legs[i], from, V$3(0, 0, 0).copy(com).add(h.eyes[i]));
+			e.visible = this.legs[i].visible = true;
+		});
+	}
+	hide() {
+		for (const o of [...this.legs, ...this.eyes]) o.visible = false;
+	}
+};
+var LOW$2 = 170;
+/** Half the height of a box of size s that is turned by q. */
+var half = (s, q) => {
+	const e = new THREE.Matrix4().makeRotationFromQuaternion(q).elements;
+	return (Math.abs(e[1]) * s.x + Math.abs(e[5]) * s.y + Math.abs(e[9]) * s.z) / 2;
+};
+/** Hangs the heavy parts of one stand. roof: the highest place of the hook. hookAt, place: how the stand moves its hook and its parts. */
+var StandSlings = class extends Slings {
+	constructor(parent, stretch, roof) {
+		super(parent, stretch);
+		this.roof = roof;
+	}
+	/** The last part of the way for a part that lies on the table in another position than it hangs in: down as it hangs, and then laid over by hand, without the slings. u: 0 to 1. */
+	lay(p, place, over, end, q, lie, u) {
+		const low = end.clone();
+		low.y += half(p.s, q) - half(p.s, lie);
+		p.low = low;
+		if (u < .5) {
+			p.turned = 0;
+			return place(p, over.clone().lerp(low, ease$1(u * 2)), q);
+		}
+		const v = ease$1(u * 2 - 1), c = low.clone().lerp(end, v);
+		c.y += Math.sin(Math.PI * v) * 120;
+		p.turned = q.angleTo(lie) * v;
+		place(p, c, q.clone().slerp(lie, v));
+	}
+	/**
+	* The hook and the slings for part p, which knows from its bay: q, how it hangs; high, the highest place of its middle on the way; down, it stands on the table and the slings are off.
+	* groups: what hangs together.
+	*/
+	hold(p, groups, hookAt, place) {
+		const { q, high, down } = p;
+		if (!p.hang || p.hang.q.angleTo(q) > .01) {
+			const c = p.cur.clone(), was = p.g.quaternion.clone(), turned = was.angleTo(q) > .001;
+			if (turned) place(p, c, q);
+			const h = hang(groups, (com) => this.roof - LOW$2 - high - (com.y - c.y), SHAFTS.has(p.id));
+			if (turned) place(p, c, was);
+			if (!h) return false;
+			p.hang = {
+				q: q.clone(),
+				h,
+				d: h.com.clone().sub(c)
+			};
+		}
+		const { h, d } = p.hang, com = (down ? p.low : p.cur).clone().add(d), hook = com.clone();
+		hook.y = Math.min(this.roof, com.y + h.top + LOW$2);
+		hookAt(hook);
+		if (down) this.hide();
+		else this.show(V$3(hook.x, hook.y - LOW$2, hook.z), com, h);
+		return true;
+	}
+	/** Turns over what is left of a unit, about the axis across it (z). The eyes are on that axis, at the rim of its widest part, so the slings stay where they are. parts: what is left; mid: its middle. */
+	turn(parts, mid, hookAt) {
+		const wide = parts.reduce((a, b) => b.s.z > a.s.z ? b : a), r = wide.s.z / 2, hook = mid.clone();
+		hook.y = Math.min(this.roof, mid.y + wide.cur.distanceTo(mid) + r * STEEP + LOW$2);
+		hookAt(hook);
+		this.show(V$3(hook.x, hook.y - LOW$2, hook.z), wide.cur, {
+			eyes: [V$3(0, 0, -r), V$3(0, 0, r)],
+			size: wide.s.z
+		});
+	}
+	/** Where a part is, for the time its lift takes: turning it over takes time as well. */
+	static far(p) {
+		return p.turned ? {
+			x: p.cur.x,
+			y: p.cur.y + p.turned * 600,
+			z: p.cur.z
+		} : p.cur;
+	}
+};
 // src/bays/loader/shop.js
 var shop = new THREE.Group();
 loader$1.add(shop);
@@ -14509,16 +15134,23 @@ var crane = {
 	pos: PARK.clone(),
 	load: null
 };
+var eyed = PACED ? new Slings(shop, stretch, slings.slice()) : null;
+if (eyed) slings.push(...eyed.eyes);
 function drawCrane() {
 	const p = crane.pos;
 	bridge.position.x = p.x;
 	trolley.position.set(p.x, 0, p.z);
 	hook.position.copy(p);
 	[[cable, -70], [cable2, 70]].forEach(([c, o]) => stretch(c, new THREE.Vector3(p.x + o, 6e3, p.z), new THREE.Vector3(p.x + o, p.y + 360, p.z)));
-	slings.forEach((s, i) => {
-		s.visible = !!crane.load;
-		if (crane.load) {
-			const [w, dy] = crane.load;
+	const l = crane.load;
+	if (eyed) {
+		eyed.hide();
+		if (l && l.eyes) return eyed.show(new THREE.Vector3(p.x, p.y - 190, p.z), new THREE.Vector3(p.x, p.y - 190 - l.top, p.z), l);
+	}
+	slings.slice(0, 2).forEach((s, i) => {
+		s.visible = !!l;
+		if (l) {
+			const [w, dy] = l;
 			stretch(s, new THREE.Vector3(p.x, p.y - 190, p.z), new THREE.Vector3(p.x + (i ? w : -w), p.y - dy, p.z));
 		}
 	});
@@ -15030,172 +15662,6 @@ P.lock.f += " دوس «ركّب ذراع القفل» علشان يعبر الم
 pose();
 scene.updateMatrixWorld(true);
 var IDS = PARTS.map((q) => q.id);
-// src/core/pace.js
-var CARRY = {
-	side: 1e3,
-	up: 600
-}, EMPTY = {
-	side: 1600,
-	up: 1200
-};
-var PACED = !window.OLD_PACE;
-/** Seconds from a to b at the highest speed. */
-var need = (a, b, loaded) => {
-	const most = loaded ? CARRY : EMPTY;
-	return Math.max(Math.hypot(b.x - a.x, b.z - a.z) / most.side, Math.abs(b.y - a.y) / most.up);
-};
-var ease$1 = (k) => k * k * (3 - 2 * k);
-/** Time for one straight move that starts and stops softly (its middle is 1.5 times as fast as its average). At least dur. */
-var legTime = (a, b, dur, loaded) => PACED ? Math.max(dur, 1.5 * need(a, b, loaded)) : dur;
-/**
-* Time for a movement along any path. at(k) puts everything in place for progress k from 0 to 1 and returns where the load is.
-* loaded(k): whether the crane carries it then. Returns dur, and k(t): how far along it is after t seconds. At least dur.
-*/
-function plan(at, dur, loaded = () => true) {
-	if (!PACED) return {
-		dur,
-		k: (t) => Math.max(0, Math.min(1, t / dur))
-	};
-	const N = 80, times = [0];
-	let p = null;
-	for (let i = 0; i <= N; i++) {
-		const { x, y, z } = at(i / N), q = {
-			x,
-			y,
-			z
-		};
-		if (p) times.push(times[i - 1] + Math.max(dur / N, need(p, q, loaded((i - .5) / N))));
-		p = q;
-	}
-	return {
-		dur: times[N],
-		k(t) {
-			if (t <= 0) return 0;
-			if (t >= times[N]) return 1;
-			let i = 1;
-			while (times[i] < t) i++;
-			return (i - 1 + (t - times[i - 1]) / (times[i] - times[i - 1])) / N;
-		}
-	};
-}
-/** The empty hook's way from its parking place to the load: along the beam first, then down. */
-function trip(park, load) {
-	const over = {
-		x: load.x,
-		y: park.y,
-		z: load.z
-	}, a = legTime(park, over, 0, false), b = legTime(over, load, 0, false), v = new THREE.Vector3();
-	return {
-		dur: a + b,
-		at: (t) => t < a ? v.lerpVectors(park, over, ease$1(Math.max(0, t) / a)) : b ? v.lerpVectors(over, load, ease$1(Math.min(1, (t - a) / b))) : v.copy(load)
-	};
-}
-/**
-* One lift at a training stand: the hook comes, the part goes its way, the hook goes back.
-* stand: { hook, hookAt, park }. run(k) puts the part in place, load() tells where it is. step(t) returns true when all is done.
-*/
-var StandLift = class {
-	constructor(stand, run, load, dur) {
-		let first = null, last = null;
-		const at = (k) => {
-			run(k);
-			if (k > 0 && k < 1) {
-				last = stand.hook.position.clone();
-				first = first || last;
-			}
-			return load();
-		};
-		this.way = plan(at, dur);
-		run(0);
-		this.run = run;
-		this.stand = stand;
-		if (PACED) {
-			this.come = trip(stand.park, first);
-			this.go = trip(stand.park, last);
-		} else this.come = this.go = { dur: 0 };
-	}
-	step(t) {
-		const { way, come, go, stand, run } = this;
-		if (t < come.dur) {
-			run(0);
-			stand.hookAt(come.at(t));
-			return false;
-		}
-		t -= come.dur;
-		if (t < way.dur) {
-			run(way.k(t));
-			return false;
-		}
-		t -= way.dur;
-		run(1);
-		if (t < go.dur) {
-			stand.hookAt(go.at(go.dur - t));
-			return false;
-		}
-		return true;
-	}
-};
-/**
-* Where the technician of a training stand walks during a lift: beside the stand while the part goes up, then along with it to the
-* table, always a metre to the right of it and never under it: walking behind it, the technician goes no faster than the load. who: the technician. p: the part. fwd: off or back on. from, to: the part of the way
-* that goes sideways. wide, deep: how far to the right of the stand and in front of it is free.
-*/
-function walkWith(who, S, p, fwd, from, to, wide, deep) {
-	const k = S.hand ? .5 : S.state()[1], table = fwd ? k > from : k >= to, off = Math.max(p.s.x, p.s.z) / 2 + 1e3;
-	if (S.hand) {
-		S.hand.who = Object.keys(window.techs).find((q) => window.techs[q] === who);
-		return {
-			at: [Math.round(Math.max(p.slot.x + off, S.X + wide) + S.hand.back), S.front - S.side * 420],
-			face: () => p.cur,
-			anim: "idle"
-		};
-	}
-	const at = table ? [Math.round(p.slot.x + off), S.front - S.side * 420] : [S.X + wide, S.cz + S.side * deep], room = who.pos[0] - p.cur.x - off + 1e3;
-	return {
-		at,
-		face: () => p.cur,
-		anim: "idle",
-		pace: k > 0 && k < 1 && at[0] < who.pos[0] ? Math.max(0, Math.min(1.15, (room - 350) / 450)) : 1.15
-	};
-}
-/** A technician's job that lasts as long as its lift takes. run and at as for plan(). The time is worked out when it starts. */
-function liftJob(job, dur, run, at, loaded) {
-	if (!PACED) return {
-		...job,
-		dur,
-		tick: run
-	};
-	let way = null;
-	const get = () => way || (way = plan((k) => {
-		run(k);
-		return at();
-	}, dur, loaded));
-	return Object.defineProperty({
-		...job,
-		tick: (k) => run(k <= 0 || k >= 1 ? k : get().k(k * get().dur))
-	}, "dur", {
-		get: () => get().dur,
-		enumerable: true
-	});
-}
-var offers = /* @__PURE__ */ new Map();
-var button = null;
-function offerSkip(who, finish) {
-	if (!PACED || !finish && !offers.has(who)) return;
-	if (finish) offers.set(who, finish);
-	else offers.delete(who);
-	if (!button) {
-		const css = document.createElement("style");
-		css.textContent = "#skipLift{position:absolute;left:50%;transform:translateX(-50%);top:54px;z-index:6;font:700 15px system-ui,Tahoma,sans-serif;background:#1e8e4a;color:#fff;border:2px solid #fff;border-radius:22px;padding:10px 18px;min-height:44px;cursor:pointer;white-space:nowrap}#skipLift[hidden]{display:none}";
-		document.head.appendChild(css);
-		button = document.createElement("button");
-		button.id = "skipLift";
-		button.textContent = "⏩ خلّص الحركة على طول";
-		button.onclick = () => [...offers.values()].forEach((f) => f());
-		$("#view").appendChild(button);
-	}
-	button.hidden = !offers.size;
-}
 // src/bays/loader/state.js
 var HOME$1 = {};
 PARTS.forEach((q) => {
@@ -15393,7 +15859,10 @@ function carryPart(id, fromOff, toOff, done, H, more) {
 			done
 		});
 	}
-	const top = (v) => new THREE.Vector3(H.c.x + v.x, H.b.max.y + v.y + 420, H.c.z + v.z);
+	const top = (v) => {
+		const h = carry.hold;
+		return h ? h.com.clone().add(v).setY(h.com.y + v.y + h.top + 190) : new THREE.Vector3(H.c.x + v.x, H.b.max.y + v.y + 420, H.c.z + v.z);
+	};
 	const small = Math.max(H.s.x, H.s.y, H.s.z) < 700, lift = Math.min(5200 - H.b.max.y - 420, Math.max(3600 - H.b.min.y, 900));
 	const ax = P[id].ax, a1 = ax && fromOff.lengthSq() < 1 ? fromOff.clone().add(ax) : fromOff, b1 = ax && toOff.lengthSq() < 1 ? toOff.clone().add(ax) : toOff;
 	const up = a1.clone();
@@ -15410,14 +15879,18 @@ function carryPart(id, fromOff, toOff, done, H, more) {
 		w: Math.max(120, Math.min(H.s.x * .36, 1300)),
 		dy: 420 + Math.min(H.s.y * .25, 200)
 	};
-	const seg = (a, b, d) => jobs.push({
-		lift: 1,
-		to: top(b),
-		dur: d,
-		carry,
-		a,
-		b
-	});
+	const legs = [], seg = (a, b, d) => {
+		const q = {
+			lift: 1,
+			to: top(b),
+			dur: d,
+			carry,
+			a,
+			b
+		};
+		legs.push(q);
+		jobs.push(q);
+	};
 	if (LOW$1.includes(id)) {
 		carry.jack = true;
 		const fy = -H.b.min.y + 30, side = toOff.z >= 0 ? 2600 : -2600, a = new THREE.Vector3(fromOff.x, fy, fromOff.z), b = new THREE.Vector3(fromOff.x, fy, side);
@@ -15450,12 +15923,24 @@ function carryPart(id, fromOff, toOff, done, H, more) {
 		});
 		return;
 	}
-	jobs.push({
+	const first = {
 		lift: 1,
 		to: top(fromOff),
 		dur: small ? .5 : 1,
 		carry: null
-	});
+	};
+	jobs.push(first);
+	if (PACED) first.aim = () => {
+		const now = st[id].off, h = hang([id, ...more || []].map((i) => P[i].g), (com) => 5210 - lift - (com.y - now.y), SHAFTS.has(id));
+		if (!h) return;
+		h.com.sub(now);
+		carry.hold = h;
+		const less = Math.max(0, Math.min(lift - 900, h.com.y + h.top + 190 + lift - 5400));
+		up.y -= less;
+		over.y -= less;
+		first.to.copy(top(fromOff));
+		for (const q of legs) q.to.copy(top(q.b));
+	};
 	if (a1 !== fromOff) seg(fromOff, a1, 1.1);
 	seg(a1, up, small ? .5 : 1);
 	seg(up, over, small ? .9 : 1.5);
@@ -15481,6 +15966,7 @@ function stepLift(dt) {
 	if (!job && jobs.length) {
 		job = jobs.shift();
 		jt = 0;
+		if (job.aim && !rush) job.aim();
 		job.from = crane.pos.clone();
 		if (job.lift) job.dur = Math.max(legTime(job.from, job.to, job.dur, !!job.carry), job.a ? legTime(job.a, job.b, 0, true) : 0);
 	}
@@ -15489,7 +15975,7 @@ function stepLift(dt) {
 	jt = Math.min(1, jt + dt / job.dur);
 	const k = jt * jt * (3 - 2 * jt);
 	crane.pos.lerpVectors(job.from, job.to, k);
-	crane.load = job.carry && !job.carry.jack ? [job.carry.w, job.carry.dy] : null;
+	crane.load = job.carry && !job.carry.jack ? job.carry.hold || [job.carry.w, job.carry.dy] : null;
 	if (job.carry) {
 		const o_ = job.a.clone().lerp(job.b, k);
 		setOff(job.carry.id, o_);
@@ -22950,295 +23436,6 @@ var Pilot = class {
 		return o;
 	}
 };
-// src/core/crane/field.js
-var FLOOR = 0, FLAT_THINGS = .04, NONE = 1e9;
-/** Where the corners of a mesh are in the world, in metres. */
-function corners(o, m) {
-	const P = o.geometry.attributes.position, from = P.isInterleavedBufferAttribute ? P.data : P, A = from.array, step = P.isInterleavedBufferAttribute ? from.stride : P.itemSize, at = P.offset || 0, e = m.elements, V = new Float32Array(P.count * 3);
-	for (let i = 0, k = at, j = 0; i < P.count; i++, k += step) {
-		const x = A[k], y = A[k + 1], z = A[k + 2];
-		V[j++] = (e[0] * x + e[4] * y + e[8] * z + e[12]) / 1e3;
-		V[j++] = (e[1] * x + e[5] * y + e[9] * z + e[13]) / 1e3;
-		V[j++] = (e[2] * x + e[6] * y + e[10] * z + e[14]) / 1e3;
-	}
-	return V;
-}
-/** Calls put(cell, height) for every cell that a mesh covers. grid: { x0, z0, nx, nz, cell }. */
-function cover(o, m, grid, put, each) {
-	const V = corners(o, m), I = o.geometry.index && o.geometry.index.array, n = I ? I.length : V.length / 3, { x0, z0, nx, nz, cell } = grid;
-	const mark = (x, z, y) => {
-		const i = Math.floor(x), k = Math.floor(z);
-		if (i >= 0 && k >= 0 && i < nx && k < nz) put(k * nx + i, y);
-	};
-	const edge = (ax, ay, az, bx, by, bz) => {
-		const s = Math.ceil(Math.max(Math.abs(bx - ax), Math.abs(bz - az)) * 1.5);
-		if (s > 4e3) return;
-		for (let i = 0; i <= s; i++) {
-			const f = s ? i / s : 0;
-			mark(ax + (bx - ax) * f, az + (bz - az) * f, ay + (by - ay) * f);
-		}
-	};
-	for (let t = 0; t + 2 < n; t += 3) {
-		const a = (I ? I[t] : t) * 3, b = (I ? I[t + 1] : t + 1) * 3, c = (I ? I[t + 2] : t + 2) * 3, ay = V[a + 1], by = V[b + 1], cy = V[c + 1];
-		if (each) each(V, a, b, c);
-		const ax = (V[a] - x0) / cell, az = (V[a + 2] - z0) / cell, bx = (V[b] - x0) / cell, bz = (V[b + 2] - z0) / cell, cx = (V[c] - x0) / cell, cz = (V[c + 2] - z0) / cell;
-		const u0 = Math.min(ax, bx, cx), u1 = Math.max(ax, bx, cx), w0 = Math.min(az, bz, cz), w1 = Math.max(az, bz, cz);
-		if (u1 < 0 || w1 < 0 || u0 > nx || w0 > nz) continue;
-		if (u1 - u0 < 1 && w1 - w0 < 1) {
-			mark(ax, az, ay);
-			mark(bx, bz, by);
-			mark(cx, cz, cy);
-			continue;
-		}
-		edge(ax, ay, az, bx, by, bz);
-		edge(bx, by, bz, cx, cy, cz);
-		edge(cx, cy, cz, ax, ay, az);
-		const det = (bx - ax) * (cz - az) - (cx - ax) * (bz - az);
-		if (Math.abs(det) < 1e-6) continue;
-		for (let k = Math.max(0, Math.floor(w0)); k <= Math.min(nz - 1, w1); k++) for (let i = Math.max(0, Math.floor(u0)); i <= Math.min(nx - 1, u1); i++) {
-			const px = i + .5 - ax, pz = k + .5 - az, u = (px * (cz - az) - (cx - ax) * pz) / det, v = ((bx - ax) * pz - px * (bz - az)) / det;
-			if (u >= 0 && v >= 0 && u + v <= 1) put(k * nx + i, ay + u * (by - ay) + v * (cy - ay));
-		}
-	}
-}
-/** Every drawn mesh under o that the grid could meet. skip: things that do not count. */
-function meshes(o, skip, list = []) {
-	if (!o.visible || skip.has(o) || o.isSkinnedMesh || o.userData.still) return list;
-	if (o.isMesh && o.geometry.attributes.position) list.push(o);
-	for (const c of o.children) meshes(c, skip, list);
-	return list;
-}
-var each = (o, f) => {
-	if (!o.isInstancedMesh) return f(o.matrixWorld);
-	const m = new THREE.Matrix4();
-	for (let i = 0; i < o.count; i++) {
-		o.getMatrixAt(i, m);
-		f(m.premultiply(o.matrixWorld));
-	}
-};
-var Load = class {
-	/** groups: the things that hang together. They stand where they are now; moved: how far that is from where they belong. */
-	constructor(groups, moved) {
-		const list = groups.flatMap((g) => {
-			g.updateWorldMatrix(true, true);
-			return meshes(g, /* @__PURE__ */ new Set());
-		}), box = new THREE.Box3(), b = new THREE.Box3();
-		for (const o of list) each(o, (m) => {
-			if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
-			box.union(b.copy(o.geometry.boundingBox).applyMatrix4(m));
-		});
-		const lo = box.min.toArray().map((v) => v / 1e3), hi = box.max.toArray().map((v) => v / 1e3), s = hi.map((v, i) => v - lo[i]), cell = Math.max(.02, Math.max(s[0], s[2]) / 70);
-		this.cell = cell;
-		this.size = s;
-		const g = {
-			x0: lo[0],
-			z0: lo[2],
-			nx: Math.ceil(s[0] / cell) + 1,
-			nz: Math.ceil(s[2] / cell) + 1,
-			cell
-		}, low = new Float32Array(g.nx * g.nz).fill(NONE), high = new Float32Array(g.nx * g.nz).fill(-1e9);
-		let area = 0, x = 0, y = 0, z = 0;
-		const weigh = (V, a, b, c) => {
-			const ux = V[b] - V[a], uy = V[b + 1] - V[a + 1], uz = V[b + 2] - V[a + 2], vx = V[c] - V[a], vy = V[c + 1] - V[a + 1], vz = V[c + 2] - V[a + 2], q = Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 6;
-			area += q * 3;
-			x += q * (V[a] + V[b] + V[c]);
-			y += q * (V[a + 1] + V[b + 1] + V[c + 1]);
-			z += q * (V[a + 2] + V[b + 2] + V[c + 2]);
-		};
-		for (const o of list) each(o, (m) => cover(o, m, g, (i, h) => {
-			if (h < low[i]) low[i] = h;
-			if (h > high[i]) high[i] = h;
-		}, weigh));
-		const c = [
-			x / area,
-			y / area,
-			z / area
-		];
-		this.grid = g;
-		this.high = high;
-		this.moved = moved;
-		/** The balance point when the part is fitted, and how far the load reaches from it. */
-		this.com = c.map((v, i) => v - moved[i]);
-		this.half = Math.hypot(Math.max(hi[0] - c[0], c[0] - lo[0]), Math.max(hi[2] - c[2], c[2] - lo[2]));
-		this.reach = {
-			x: [lo[0] - c[0], hi[0] - c[0]],
-			y: [lo[1] - c[1], hi[1] - c[1]],
-			z: [lo[2] - c[2], hi[2] - c[2]]
-		};
-		const has = (i, k) => i >= 0 && k >= 0 && i < g.nx && k < g.nz && low[k * g.nx + i] < NONE, rim = (i, k) => [
-			[1, 0],
-			[-1, 0],
-			[0, 1],
-			[0, -1]
-		].some(([a, b]) => !has(i + a, k + b) && has(i - a, k - b) && has(i - 2 * a, k - 2 * b));
-		const X = [], Y = [], Z = [];
-		for (let k = 0; k < g.nz; k++) for (let i = 0; i < g.nx; i++) {
-			const h = low[k * g.nx + i];
-			if (h < NONE && !rim(i, k)) {
-				X.push(g.x0 + (i + .5) * cell - c[0]);
-				Y.push(h - c[1]);
-				Z.push(g.z0 + (k + .5) * cell - c[2]);
-			}
-		}
-		this.x = Float32Array.from(X);
-		this.y = Float32Array.from(Y);
-		this.z = Float32Array.from(Z);
-	}
-	/** The place on its upper side nearest to (x, z), all measured from the balance point. */
-	surface(x, z) {
-		const g = this.grid, c = this.com.map((v, i) => v + this.moved[i]);
-		let best = 1e9, at = null;
-		for (let k = 0; k < g.nz; k++) for (let i = 0; i < g.nx; i++) {
-			const h = this.high[k * g.nx + i];
-			if (h === -1e9) continue;
-			const px = g.x0 + (i + .5) * g.cell - c[0], pz = g.z0 + (k + .5) * g.cell - c[2], d = (px - x) ** 2 + (pz - z) ** 2;
-			if (d < best - 1e-9) {
-				best = d;
-				at = [
-					px,
-					h - c[1],
-					pz
-				];
-			}
-		}
-		return at;
-	}
-};
-var Field = class {
-	/**
-	* area: { x: [a, b], z: [a, b] }, where the load can go. ceiling: what is higher than this is not in the way.
-	* things: [{ o, name, skip }] to look at; skip: a Set of objects that do not count (the crane, the people, the load itself).
-	* A generator, because it takes a while. Use for (const _ of field.measure()) or a few steps in every picture.
-	*/
-	constructor(load, area, ceiling, things, skip) {
-		const cell = load.cell, x0 = area.x[0] - load.half - .1, z0 = area.z[0] - load.half - .1;
-		Object.assign(this, {
-			load,
-			ceiling,
-			things,
-			skip,
-			hit: "",
-			ready: false
-		});
-		this.grid = {
-			x0,
-			z0,
-			cell,
-			nx: Math.ceil((area.x[1] - x0 + load.half + .1) / cell),
-			nz: Math.ceil((area.z[1] - z0 + load.half + .1) / cell)
-		};
-	}
-	*measure() {
-		const g = this.grid, top = this.top = new Float32Array(g.nx * g.nz).fill(FLOOR), who = this.who = new Uint16Array(g.nx * g.nz), names = this.names = [""], b = new THREE.Box3(), x1 = g.x0 + g.nx * g.cell, z1 = g.z0 + g.nz * g.cell;
-		let n = 0;
-		for (const { o: root, name, skip = this.skip } of this.things) {
-			names.push(name);
-			const id = names.length - 1;
-			root.updateWorldMatrix(true, true);
-			for (const o of meshes(root, skip)) {
-				if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
-				each(o, (m) => {
-					b.copy(o.geometry.boundingBox).applyMatrix4(m);
-					if (b.min.x / 1e3 > x1 || b.max.x / 1e3 < g.x0 || b.min.z / 1e3 > z1 || b.max.z / 1e3 < g.z0 || b.min.y / 1e3 > this.ceiling) return;
-					cover(o, m, g, (i, h) => {
-						if (h > top[i] && h > FLAT_THINGS && h < this.ceiling) {
-							top[i] = h;
-							who[i] = id;
-						}
-					});
-					n += o.geometry.attributes.position.count;
-				});
-				if (n > 4e3) {
-					n = 0;
-					yield;
-				}
-			}
-		}
-		this.ready = true;
-	}
-	/** How low the load can hang there, as `off` tells heights. Sets hit to the name of what it would meet. tilt: how it leans. */
-	low(dx, dz, tilt = FLAT) {
-		const { load: { com, x: X, y: Y, z: Z }, grid: { x0, z0, nx, nz, cell }, top } = this, sx = Math.sin(tilt.x), sz = Math.sin(tilt.z), ax = (com[0] + dx - x0) / cell, az = (com[2] + dz - z0) / cell;
-		let most = -1e9, at = -1;
-		for (let k = 0; k < X.length; k++) {
-			const i = Math.floor(ax + X[k] / cell), j = Math.floor(az + Z[k] / cell);
-			if (i < 0 || j < 0 || i >= nx || j >= nz) continue;
-			const q = j * nx + i, h = top[q] - Y[k] + X[k] * sx + Z[k] * sz;
-			if (h > most) {
-				most = h;
-				at = q;
-			}
-		}
-		this.hit = at < 0 ? "" : this.names[this.who[at]];
-		return most - com[1];
-	}
-	/** The highest thing at one place. */
-	above(x, z) {
-		const { x0, z0, nx, nz, cell } = this.grid, i = Math.floor((x - x0) / cell), k = Math.floor((z - z0) / cell);
-		return i < 0 || k < 0 || i >= nx || k >= nz ? 0 : this.top[k * nx + i];
-	}
-	/** Where the load would stand on the empty floor. */
-	get floor() {
-		return FLOOR - this.load.com[1] - this.load.reach.y[0];
-	}
-	/**
-	* The best way sideways from one place to another, as { need, stops }: how high the load has to hang, and the corners of the way.
-	* near: this close to the end nothing counts, because there the load goes down into its place.
-	*/
-	way(from, to, near) {
-		const dx = to[0] - from[0], dz = to[1] - from[1], d = Math.min(Math.abs(dx), Math.abs(dz)), slant = [from[0] + Math.sign(dx) * d, from[1] + Math.sign(dz) * d];
-		let best = null;
-		for (const [stops, ...more] of [
-			[[to], [slant, to]],
-			[[[to[0], from[1]], to]],
-			[[[from[0], to[1]], to]]
-		]) {
-			let need = -1e9, what = "";
-			for (const list of [stops, ...more]) {
-				let a = from;
-				for (const b of list) {
-					const r = this.along(a, b, to, near);
-					if (r.need > need) ({need, what} = r);
-					a = b;
-				}
-			}
-			if (!best || need < best.need - .15) best = {
-				need,
-				stops,
-				what
-			};
-		}
-		return best;
-	}
-	/** How high it has to hang between two places. With a hand's width to each side, because a load swings. */
-	along(a, b, to, near) {
-		const d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(d / (this.grid.cell * 2))), sx = d ? (b[1] - a[1]) / d * .08 : 0, sz = d ? -(b[0] - a[0]) / d * .08 : 0;
-		let need = -1e9, what = "";
-		for (let i = 0; i <= n; i++) {
-			const x = a[0] + (b[0] - a[0]) * i / n, z = a[1] + (b[1] - a[1]) * i / n;
-			if (Math.hypot(x - to[0], z - to[1]) < near) continue;
-			for (const s of i % 2 ? [0] : [
-				0,
-				-1,
-				1
-			]) {
-				const h = this.low(x + sx * s, z + sz * s);
-				if (h > need) {
-					need = h;
-					what = this.hit;
-				}
-			}
-		}
-		return {
-			need,
-			what
-		};
-	}
-};
-var FLAT = {
-	x: 0,
-	z: 0
-};
 // src/core/crane/job.js
 var PULLS = .3, clamp$1 = (v, a, b) => Math.max(a, Math.min(b, v)), far$1 = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 var HOME = {
@@ -23990,7 +24187,8 @@ var mark$1 = () => drawn((g) => {
 	}
 });
 var Rig = class {
-	constructor(job, groups) {
+	/** shaft: it has no eyes, and hangs in fabric loops. */
+	constructor(job, groups, shaft) {
 		this.job = job;
 		const { load } = job, com = load.com, half = Math.max(load.size[0], load.size[2]) / 2, big = Math.max(.1, Math.min(.24, half * .28)) * 1e3;
 		this.parts = groups.map((g) => {
@@ -24033,12 +24231,18 @@ var Rig = class {
 			e.position.copy(on(p.top)).y += 20;
 			const off = disc(i + 1, false), sel = disc(i + 1, true), s = flat(off, big, 9);
 			s.position.copy(e.position).y += big * .8;
+			const at = e.position.clone();
+			if (shaft) {
+				e.material = std(2056880, 0, .8);
+				at.y -= 16;
+				loop(e, at, com[1] * 1e3, load.size[0] >= load.size[2]);
+			}
 			return {
 				e,
 				s,
 				off,
 				sel,
-				at: e.position.clone()
+				at
 			};
 		});
 		this.mark = flat(mark$1(), big * .75, 8);
@@ -24707,7 +24911,7 @@ function openLift(o) {
 		...o,
 		...f,
 		pair: o.pair || used.get(key)
-	}), rig = new Rig(job, o.groups);
+	}), rig = new Rig(job, o.groups, SHAFTS.has(o.id));
 	let over = false, result = false;
 	const quit = () => {
 		if (over) return false;
@@ -38538,6 +38742,7 @@ function buildEngines(scope) {
 			y1: RY
 		});
 		const qT = Q(), X_ = V(1, 0, 0);
+		const sl = PACED ? new StandSlings(root, stretch, 3200) : null;
 		const attached = (p, th) => {
 			qT.setFromAxisAngle(X_, th * PI / 180);
 			return {
@@ -38552,16 +38757,21 @@ function buildEngines(scope) {
 		};
 		const lerpV = (a, b, u) => a.clone().lerp(b, ease(c01(u)));
 		function pose(p, th, k) {
-			const A = attached(p, th), out = A.c.clone().add(p.off.clone().applyQuaternion(A.q).multiplyScalar(k > 0 ? 300 : 0)), end = p.slot, qI = Q();
+			const A = attached(p, th), out = A.c.clone().add(p.off.clone().applyQuaternion(A.q).multiplyScalar(k > 0 ? 300 : 0)), end = p.slot, qI = Q(), hung = sl && p.heavy && A.q.angleTo(qI) > .1;
+			p.turned = hung && k >= 1 ? A.q.angleTo(qI) : 0;
 			if (k <= 0) return place(p, A.c, A.q);
 			if (k >= 1) return place(p, end, qI);
+			p.q = A.q;
+			p.high = Math.max(out.y, end.y, p.heavy ? 2450 : 1550);
+			p.down = hung && k >= .91;
 			if (k < .3) return place(p, lerpV(A.c, out, k / .3), A.q);
 			const top = p.heavy ? 2450 : 1550, hi = V(out.x, Math.max(out.y, top), out.z), over = V(end.x, Math.max(end.y, top), end.z);
 			if (k < .45) return place(p, lerpV(out, hi, (k - .3) / .15), A.q);
 			if (k < .82) {
 				const u = (k - .45) / .37;
-				return place(p, lerpV(hi, over, u), A.q.clone().slerp(qI, ease(u)));
+				return place(p, lerpV(hi, over, u), hung ? A.q : A.q.clone().slerp(qI, ease(u)));
 			}
+			if (hung) return sl.lay(p, place, over, end, A.q, qI, (k - .82) / .18);
 			place(p, lerpV(over, end, (k - .82) / .18), qI);
 		}
 		function poseValv(k, th) {
@@ -38610,8 +38820,12 @@ function buildEngines(scope) {
 			const q = STEPS[i];
 			if (q && q.id && P[q.id].heavy && k > 0 && k < 1) {
 				const p = P[q.id];
+				if (sl && sl.hold(p, [p.g, ...riders(i)], hookAt, place)) return;
 				hookAt(V(p.cur.x, Math.min(3200, p.cur.y + p.s.y / 2 + 130), p.cur.z));
-			} else hookAt(park);
+			} else {
+				hookAt(park);
+				if (sl) sl.hide();
+			}
 		}
 		apply(0, 0);
 		const riders = (n) => STEPS[n].id === "head" ? [P.valv.g] : [];
@@ -38738,12 +38952,12 @@ function buildEngines(scope) {
 						...eng,
 						anim: "idle",
 						hands: reach
-					}, 6, (k) => S.apply(n, asm ? .45 * (1 - k) : .45 * k), () => p.cur), across = liftJob({
+					}, 6, (k) => S.apply(n, asm ? .45 * (1 - k) : .45 * k), () => StandSlings.far(p)), across = liftJob({
 						...tbl,
 						anim: "idle",
 						hands: null,
 						carry: null
-					}, 6, (k) => S.apply(n, asm ? 1 - .55 * k : .45 + .55 * k), () => p.cur);
+					}, 6, (k) => S.apply(n, asm ? 1 - .55 * k : .45 + .55 * k), () => StandSlings.far(p));
 					L.push(...asm ? [across, up] : [up, across]);
 					return;
 				}
@@ -38891,7 +39105,7 @@ function buildEngines(scope) {
 			t: 0,
 			dur: q.rot !== void 0 ? 3 : q.id === "valv" ? 7 : 3
 		};
-		if (q.id && train.P[q.id].heavy) anim.lift = new StandLift(train, (k) => train.apply(n, fwd ? k : 1 - k), () => train.P[q.id].cur, 4.5);
+		if (q.id && train.P[q.id].heavy) anim.lift = new StandLift(train, (k) => train.apply(n, fwd ? k : 1 - k), () => StandSlings.far(train.P[q.id]), 4.5);
 		offerSkip("eng", anim.lift ? () => {
 			if (anim && anim.lift) anim.t = 1e6;
 		} : null);
@@ -39410,17 +39624,22 @@ function buildDrivetrain(scope) {
 			p.g.position.copy(c).sub(p.c.clone().applyQuaternion(q));
 			p.cur = c;
 		};
-		const lerpV = (a, b, u) => a.clone().lerp(b, ease(c01(u)));
+		const lerpV = (a, b, u) => a.clone().lerp(b, ease(c01(u))), sl = PACED ? new StandSlings(root, stretch, 3200) : null;
 		function pose(p, q, cy, k) {
-			const A = center(p, q, cy), end = p.slot;
+			const A = center(p, q, cy), end = p.slot, hung = sl && p.heavy && q.angleTo(p.qEnd) > .1;
+			p.turned = hung && k >= 1 ? q.angleTo(p.qEnd) : 0;
 			if (k <= 0) return place(p, A, q);
 			if (k >= 1) return place(p, end, p.qEnd);
 			const top = Math.max(p.heavy ? 2350 : 1900, A.y + 200), hi = V(A.x, top, A.z), over = V(end.x, top, end.z);
+			p.q = q;
+			p.high = top;
+			p.down = hung && k >= .875;
 			if (k < .35) return place(p, lerpV(A, hi, k / .35), q);
 			if (k < .75) {
 				const u = (k - .35) / .4;
-				return place(p, lerpV(hi, over, u), q.clone().slerp(p.qEnd, ease(u)));
+				return place(p, lerpV(hi, over, u), hung ? q : q.clone().slerp(p.qEnd, ease(u)));
 			}
+			if (hung) return sl.lay(p, place, over, end, q, p.qEnd, (k - .75) / .25);
 			place(p, lerpV(over, end, (k - .75) / .25), p.qEnd);
 		}
 		let I = -1, K = -1;
@@ -39450,11 +39669,15 @@ function buildDrivetrain(scope) {
 			});
 			for (const id in done) pose(P[id], q, cy, done[id]);
 			const s = STEPS[i];
-			if (turning && u < 1) hookAt(V(X, Math.min(3200, cy + 420), cz));
-			else if (s && s.id && P[s.id].heavy && k > 0 && k < 1) {
+			if (turning && u < 1) {
+				if (sl) sl.turn(Object.keys(done).filter((id) => !done[id]).map((id) => P[id]), V(X, cy, cz), hookAt);
+				else hookAt(V(X, Math.min(3200, cy + 420), cz));
+			} else if (s && s.id && P[s.id].heavy && k > 0 && k < 1) {
 				const p = P[s.id];
+				if (sl && sl.hold(p, [p.g], hookAt, place)) return;
 				hookAt(V(p.cur.x, Math.min(3200, p.cur.y + Math.min(p.fy, 420) / 2 + 130), p.cur.z));
 			} else hookAt(park);
+			if (sl && !(turning && u < 1)) sl.hide();
 		}
 		apply(0, 0);
 		Object.assign(S, {
@@ -39563,12 +39786,12 @@ function buildDrivetrain(scope) {
 						anim: "idle",
 						hands: reach,
 						carry: null
-					}, 5, (k) => S.apply(n, asm ? .35 * (1 - k) : .35 * k), () => p.cur), across = liftJob({
+					}, 5, (k) => S.apply(n, asm ? .35 * (1 - k) : .35 * k), () => StandSlings.far(p)), across = liftJob({
 						...tbl,
 						anim: "idle",
 						hands: null,
 						carry: null
-					}, 6, (k) => S.apply(n, asm ? 1 - .65 * k : .35 + .65 * k), () => p.cur);
+					}, 6, (k) => S.apply(n, asm ? 1 - .65 * k : .35 + .65 * k), () => StandSlings.far(p));
 					L.push(...asm ? [across, up] : [up, across]);
 					return;
 				}
@@ -39717,7 +39940,7 @@ function buildDrivetrain(scope) {
 				run(w.k(t));
 				return t >= w.dur;
 			} };
-		} else if (S.P[q.id].heavy) anim.lift = new StandLift(S, run, () => S.P[q.id].cur, 4.5);
+		} else if (S.P[q.id].heavy) anim.lift = new StandLift(S, run, () => StandSlings.far(S.P[q.id]), 4.5);
 		offerSkip("pt", anim.lift ? () => {
 			if (anim && anim.lift) anim.t = 1e6;
 		} : null);
